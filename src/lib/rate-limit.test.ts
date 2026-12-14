@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { callerKey, rateLimit, resetRateLimits } from "@/lib/rate-limit";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  callerKey,
+  rateLimit,
+  rateLimitLimits,
+  resetRateLimits,
+  trackedKeyCount,
+} from "@/lib/rate-limit";
 
 describe("rateLimit", () => {
   beforeEach(() => resetRateLimits());
@@ -21,6 +27,15 @@ describe("rateLimit", () => {
     expect(rateLimit("5.6.7.8", { now: now + 5_000 }).allowed).toBe(true);
   });
 
+  it("stays bounded when callers rotate keys", () => {
+    const now = 1_000_000;
+    const cap = rateLimitLimits.maxTrackedKeys;
+    for (let i = 0; i < cap + 500; i += 1) {
+      rateLimit(`k${i}`, { now });
+    }
+    expect(trackedKeyCount()).toBeLessThanOrEqual(cap);
+  });
+
   it("keeps buckets independent per caller", () => {
     const now = 1_000_000;
     for (let i = 0; i < 12; i += 1) rateLimit("a", { now });
@@ -30,11 +45,34 @@ describe("rateLimit", () => {
 });
 
 describe("callerKey", () => {
-  it("uses the first forwarded hop", () => {
+  const originalHops = process.env.AI_TRUSTED_PROXY_HOPS;
+
+  afterEach(() => {
+    if (originalHops === undefined) delete process.env.AI_TRUSTED_PROXY_HOPS;
+    else process.env.AI_TRUSTED_PROXY_HOPS = originalHops;
+  });
+
+  it("ignores a client-forged leftmost hop", () => {
     const req = new Request("http://localhost/api/ask", {
       headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
     });
+    expect(callerKey(req)).toBe("10.0.0.1");
+  });
+
+  it("reads further left when the proxy depth says so", () => {
+    process.env.AI_TRUSTED_PROXY_HOPS = "2";
+    const req = new Request("http://localhost/api/ask", {
+      headers: { "x-forwarded-for": "198.51.100.7, 203.0.113.9, 10.0.0.1" },
+    });
     expect(callerKey(req)).toBe("203.0.113.9");
+  });
+
+  it("trusts no headers when the depth is zero", () => {
+    process.env.AI_TRUSTED_PROXY_HOPS = "0";
+    const req = new Request("http://localhost/api/ask", {
+      headers: { "x-forwarded-for": "203.0.113.9", "x-real-ip": "198.51.100.4" },
+    });
+    expect(callerKey(req)).toBe("direct");
   });
 
   it("falls back to other headers, then to unknown", () => {

@@ -42,7 +42,7 @@ To forward questions to a real model, set any of the following on the server (se
 | `HF_TOKEN`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Hosted open-weight providers |
 | `AI_ALLOW_LOCAL_HOSTS` | Set to `1` when self-hosting so the app may reach local model servers |
 
-Visitors can also point the drawer at their own endpoint from the UI. Because that base URL is client-supplied, the server refuses private, loopback, link-local, and cloud-metadata addresses unless `AI_ALLOW_LOCAL_HOSTS` is set, and `/api/ask` is rate limited per caller (12 requests, refilling at 12/min).
+Visitors can also point the drawer at their own endpoint from the UI. Because that base URL is client-supplied, the server refuses private, loopback, link-local, and cloud-metadata addresses unless `AI_ALLOW_LOCAL_HOSTS` is set, and `/api/ask` is rate limited per caller (12 requests, refilling at 12/min). The limiter reads the client from `X-Forwarded-For` at `AI_TRUSTED_PROXY_HOPS` depth (default 1, the closest proxy's entry).
 
 Be aware that a visitor's API key saved through the drawer lives in that browser's `localStorage`, not on the server.
 

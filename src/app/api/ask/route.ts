@@ -8,7 +8,8 @@ import {
   validateEndpointUrl,
 } from "@/lib/ai-providers";
 import { retrieveBookContext } from "@/lib/ask-context";
-import { assertSafeEndpoint } from "@/lib/endpoint-guard";
+import { resolveSafeEndpoint } from "@/lib/endpoint-guard";
+import { postJsonPinned } from "@/lib/pinned-fetch";
 import { callerKey, rateLimit } from "@/lib/rate-limit";
 import { SITE_URL } from "@/lib/site";
 
@@ -89,7 +90,8 @@ async function callUpstreamChat(
   backend: ResolvedBackend,
   messages: Array<{ role: string; content: string }>,
   stream: boolean,
-  signal: AbortSignal
+  signal: AbortSignal,
+  pinnedAddresses?: string[]
 ) {
   const endpoint = buildChatCompletionsUrl(backend.baseUrl ?? "");
   const headers: Record<string, string> = {
@@ -103,17 +105,23 @@ async function callUpstreamChat(
     headers["X-Title"] = "Master Inference";
   }
 
+  const payload = JSON.stringify({
+    model: backend.model,
+    messages,
+    temperature: 0.3,
+    max_tokens: 900,
+    stream,
+  });
+
+  if (pinnedAddresses && pinnedAddresses.length > 0) {
+    return postJsonPinned({ url: endpoint, addresses: pinnedAddresses, headers, body: payload, signal });
+  }
+
   return fetch(endpoint, {
     method: "POST",
     headers,
     redirect: "manual",
-    body: JSON.stringify({
-      model: backend.model,
-      messages,
-      temperature: 0.3,
-      max_tokens: 900,
-      stream,
-    }),
+    body: payload,
     signal,
   });
 }
@@ -173,8 +181,9 @@ export async function POST(req: Request) {
   const clientPickedBackend =
     body.config !== undefined && body.config.provider !== undefined &&
     body.config.provider !== "auto";
+  let pinnedAddresses: string[] | undefined;
   if (clientPickedBackend && backend.kind === "openai-compatible") {
-    const safeUrl = await assertSafeEndpoint(backend.baseUrl ?? "");
+    const safeUrl = await resolveSafeEndpoint(backend.baseUrl ?? "");
     if (!safeUrl) {
       return NextResponse.json(
         {
@@ -186,6 +195,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    pinnedAddresses = safeUrl.addresses;
   }
 
   const chatMessages = buildMessages(systemPrompt, body.history ?? [], question);
@@ -198,7 +208,8 @@ export async function POST(req: Request) {
           backend,
           chatMessages,
           false,
-          req.signal
+          req.signal,
+          pinnedAddresses
         );
         if (upstream.ok) {
           const json = (await upstream.json()) as {
@@ -263,7 +274,8 @@ export async function POST(req: Request) {
           backend,
           chatMessages,
           true,
-          req.signal
+          req.signal,
+          pinnedAddresses
         );
 
         if (!upstream.ok || !upstream.body) {
