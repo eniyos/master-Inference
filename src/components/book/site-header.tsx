@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRightUpIcon, BrandLogo } from "@/components/icons";
 import { SoundToggle } from "@/components/sound-effects";
+import { ThemeToggle } from "@/components/theme-provider";
 import { SITE_AUTHOR, SOURCE_BOOK } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -41,14 +42,32 @@ export function SiteHeader({
   center?: React.ReactNode;
   className?: string;
 }) {
+  const [condensed, setCondensed] = React.useState(false);
+
+  React.useEffect(() => {
+    const onScroll = () => setCondensed(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <header
+      data-condensed={condensed}
       className={cn(
-        "border-hairline bg-background/85 sticky top-0 z-40 border-b backdrop-blur-md",
+        "bg-background/80 supports-backdrop-filter:bg-background/70 sticky top-0 z-40 backdrop-blur-md transition-[border-color,background-color,box-shadow] duration-300 ease-[var(--ease-out)]",
+        condensed
+          ? "border-hairline border-b shadow-[0_1px_0_0_var(--hairline)]"
+          : "border-b border-transparent",
         className
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-4 px-5 sm:px-6">
+      <div
+        className={cn(
+          "mx-auto flex max-w-[110rem] items-center gap-4 px-5 transition-[height] duration-300 ease-[var(--ease-out)] sm:px-6",
+          condensed ? "h-14" : "h-16"
+        )}
+      >
         <div
           className={cn(
             "flex shrink-0 items-center",
@@ -78,6 +97,7 @@ export function SiteHeader({
           )}
         >
           {children}
+          <ThemeToggle />
           <SoundToggle />
         </div>
       </div>

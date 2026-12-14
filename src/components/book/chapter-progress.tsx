@@ -114,7 +114,7 @@ function ScrollProgressPill({
     <div
       ref={rootRef}
       data-slot="scroll-progress"
-      className={cn("fixed bottom-6 left-1/2 z-50 -translate-x-1/2", className)}
+      className={cn("fixed right-4 bottom-5 z-50 lg:hidden", className)}
     >
       <div className="pointer-events-none invisible absolute" aria-hidden="true">
         <div
@@ -124,7 +124,7 @@ function ScrollProgressPill({
           <span className="h-5 w-5" />
           <span
             ref={labelRef}
-            className="text-sm leading-none font-medium whitespace-nowrap"
+            className="text-sm leading-none font-medium whitespace-nowrap max-sm:hidden"
           >
             {activeLabel}
           </span>
@@ -146,7 +146,7 @@ function ScrollProgressPill({
         <motion.div
           data-slot="scroll-progress-surface"
           className={cn(
-            "border-border/60 bg-background/70 absolute bottom-0 left-1/2 -translate-x-1/2 overflow-hidden border shadow-lg backdrop-blur-md",
+            "border-border/60 bg-background/75 absolute right-0 bottom-0 overflow-hidden border shadow-lg backdrop-blur-md",
             squircle
           )}
           initial={false}
@@ -276,7 +276,7 @@ function ScrollProgressPill({
                   </svg>
                 </span>
                 <span
-                  className="relative h-5 shrink-0"
+                  className="relative h-5 shrink-0 max-sm:hidden"
                   style={{ width: labelWidth }}
                 >
                   <AnimatePresence initial={false}>
@@ -323,7 +323,7 @@ export function ChapterProgress() {
       sections={anchors}
       activeId={active}
       onSelectSection={pin}
-      className="transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none lg:translate-x-[calc(-50%-var(--ask-ai-w,0rem)/2)]"
+      className="transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none"
     />
   );
 }

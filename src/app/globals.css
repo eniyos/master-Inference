@@ -55,7 +55,7 @@
 }
 
 :root {
-  --background: #ffffff;
+  --background: #faf9f4;
   --foreground: #0c0c09;
   --card: #ffffff;
   --card-foreground: #0c0c09;
@@ -87,7 +87,7 @@
   --sidebar-accent-foreground: #1d1d16;
   --sidebar-border: #e8e8e3;
   --sidebar-ring: #abab9c;
-  --surface: #f8f8f5;
+  --surface: #f4f3ec;
   --surface-foreground: #0c0c09;
   --hairline: #deded8;
   --signal: #ea580c;
@@ -98,7 +98,7 @@
 
 @supports (color: lab(0% 0 0)) {
   :root {
-    --background: lab(100% 0 0);
+    --background: lab(97.8761% -0.5367 2.5107);
     --foreground: lab(3.26204% -0.309289 1.13377);
     --card: lab(100% 0 0);
     --card-foreground: lab(3.26204% -0.309289 1.13377);
@@ -129,7 +129,7 @@
     --sidebar-accent-foreground: lab(10.5512% -1.19986 4.84231);
     --sidebar-border: lab(91.9397% -0.686854 2.55626);
     --sidebar-ring: lab(69.6658% -2.009 7.72947);
-    --surface: lab(97.4823% -0.395596 1.45845);
+    --surface: lab(95.7434% -0.8827 3.4857);
     --surface-foreground: lab(3.26204% -0.309289 1.13377);
     --hairline: lab(88.4681% -0.78243 2.92326);
     --signal: lab(56.5889% 53.8112 64.0611);
@@ -140,7 +140,7 @@
 }
 
 .dark {
-  --background: #0c0c09;
+  --background: #0b0b08;
   --foreground: #fbfbf9;
   --card: #1d1d16;
   --card-foreground: #fbfbf9;
@@ -182,7 +182,7 @@
 
 @supports (color: lab(0% 0 0)) {
   .dark {
-    --background: lab(3.26204% -0.309289 1.13377);
+    --background: lab(2.9630% -0.4207 1.1450);
     --foreground: lab(98.6338% -0.297457 1.09334);
     --card: lab(10.5512% -1.19986 4.84231);
     --card-foreground: lab(98.6338% -0.297457 1.09334);
@@ -240,97 +240,6 @@
 }
 
 @layer components {
-  .prose-book {
-    font-family: var(--font-serif);
-    letter-spacing: -0.003em;
-    color: var(--foreground);
-    text-wrap: pretty;
-    font-size: 1.125rem;
-    line-height: 1.72;
-  }
-
-  .prose-book > * + *,
-  .prose-book section > * + * {
-    margin-block-start: 1.35em;
-  }
-
-  .prose-book strong {
-    font-weight: 600;
-  }
-
-  .prose-book em {
-    font-style: italic;
-  }
-
-  .prose-book a {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklch, var(--signal) 55%, transparent);
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 1px;
-    transition: text-decoration-color 0.15s;
-  }
-
-  .prose-book a:hover {
-    text-decoration-color: var(--signal);
-  }
-
-  .prose-book code {
-    font-family: var(--font-mono);
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-    padding: 0.1em 0.34em;
-    font-size: 0.85em;
-  }
-
-  .prose-book ul,
-  .prose-book ol {
-    padding-inline-start: 1.4em;
-  }
-
-  .prose-book ul {
-    padding-inline-start: 0;
-    list-style: none;
-  }
-
-  .prose-book ul > li {
-    padding-inline-start: 1.4em;
-    position: relative;
-  }
-
-  .prose-book ul > li::before {
-    content: "";
-    background: color-mix(in oklch, var(--foreground) 35%, transparent);
-    width: 0.7em;
-    height: 1px;
-    position: absolute;
-    inset-block-start: 0.85em;
-    inset-inline-start: 0;
-  }
-
-  .prose-book ol {
-    list-style: decimal;
-  }
-
-  .prose-book ol > li::marker {
-    font-family: var(--font-mono);
-    color: var(--muted-foreground);
-    font-size: 0.8em;
-  }
-
-  .prose-book li + li {
-    margin-block-start: 0.5em;
-  }
-
-  .prose-book blockquote {
-    border-inline-start: 2px solid var(--hairline);
-    color: var(--muted-foreground);
-    padding-inline-start: 1.1em;
-    font-style: italic;
-  }
-
   .stage-dots {
     background-image: radial-gradient(
       circle at center,
@@ -381,6 +290,368 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
+}
+
+/* ==========================================================================
+   Reading typography — a printed page, not a web column.
+   Unlayered on purpose so it wins over the utility classes baked into prose.
+   ========================================================================== */
+
+:root {
+  --reader-measure: 38rem;
+  --reader-wide: 45rem;
+  --prose-size: 1.1875rem;
+  --prose-leading: 1.68;
+}
+
+.prose-book {
+  font-family: var(--font-serif);
+  font-size: var(--prose-size);
+  line-height: var(--prose-leading);
+  letter-spacing: -0.009em;
+  color: var(--foreground);
+  font-feature-settings: "kern" 1, "liga" 1, "onum" 1, "calt" 1;
+  font-optical-sizing: auto;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  text-wrap: pretty;
+}
+
+.prose-book > :is(p, ul, ol, blockquote, h2, h3) {
+  max-inline-size: var(--reader-measure);
+  margin-inline: auto;
+}
+
+.prose-book > * + *,
+.prose-book section > * + * {
+  margin-block-start: 1.05em;
+}
+
+.prose-book section + section {
+  margin-block-start: 0.4em;
+}
+
+.prose-book section {
+  max-inline-size: var(--reader-wide);
+  margin-inline: auto;
+}
+
+.prose-book section > :is(h2, h3, p, ul, ol, blockquote) {
+  max-inline-size: var(--reader-measure);
+  margin-inline: auto;
+}
+
+.prose-book strong {
+  font-weight: 600;
+  letter-spacing: -0.006em;
+}
+
+.prose-book em {
+  font-style: italic;
+}
+
+.prose-book a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--signal) 45%, transparent);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 0.18s var(--ease-out);
+}
+
+.prose-book a:hover {
+  text-decoration-color: var(--signal);
+}
+
+.prose-book code {
+  font-family: var(--font-mono);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  white-space: nowrap;
+  padding: 0.06em 0.32em;
+  font-size: 0.84em;
+  letter-spacing: -0.01em;
+}
+
+.prose-book :is(h2, h3) {
+  position: relative;
+  border: 0;
+  text-align: left;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+.prose-book > h2,
+.prose-book section > h2 {
+  margin-block-start: 2.5em;
+  margin-block-end: 0.7em;
+  padding-block-start: 1em;
+  border-block-start: 1px solid var(--hairline);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.014em;
+}
+
+.prose-book > h3,
+.prose-book section > h3 {
+  margin-block-start: 2.1em;
+  margin-block-end: 0.5em;
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+}
+
+.prose-book .sec-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--signal);
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: 0.6em;
+  white-space: nowrap;
+}
+
+@media (min-width: 1180px) {
+  .prose-book :is(h2, h3) .sec-num {
+    position: absolute;
+    inset-inline-end: calc(100% + 1.15rem);
+    inset-block-start: 0;
+    margin: 0;
+  }
+
+  .prose-book section > h2 .sec-num {
+    inset-block-start: 1.05em;
+  }
+}
+
+.prose-book > p:first-child {
+  margin-block-start: 0.2em;
+}
+
+.prose-book > p:first-child::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 3.1em;
+  line-height: 0.78;
+  padding-block-start: 0.06em;
+  padding-inline-end: 0.075em;
+  color: var(--foreground);
+}
+
+@supports (initial-letter: 3) {
+  .prose-book > p:first-child::first-letter {
+    float: none;
+    initial-letter: 3;
+    font-size: inherit;
+    line-height: inherit;
+    padding: 0;
+    margin-inline-end: 0.09em;
+  }
+}
+
+.prose-book ul,
+.prose-book ol {
+  padding-inline-start: 1.4em;
+  text-align: left;
+}
+
+.prose-book ul {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.prose-book ul > li {
+  padding-inline-start: 1.45em;
+  position: relative;
+}
+
+.prose-book ul > li::before {
+  content: "";
+  background: color-mix(in oklch, var(--foreground) 32%, transparent);
+  width: 0.65em;
+  height: 1px;
+  position: absolute;
+  inset-block-start: 0.86em;
+  inset-inline-start: 0.1em;
+}
+
+.prose-book ol {
+  list-style: decimal;
+}
+
+.prose-book ol > li::marker {
+  font-family: var(--font-mono);
+  color: var(--muted-foreground);
+  font-size: 0.78em;
+}
+
+.prose-book li + li {
+  margin-block-start: 0.42em;
+}
+
+.prose-book blockquote {
+  margin-block: 1.9em;
+  border-inline-start: 1px solid color-mix(in oklch, var(--signal) 45%, transparent);
+  color: var(--muted-foreground);
+  padding-inline-start: 1.35em;
+  font-style: italic;
+  text-align: left;
+}
+
+.prose-book blockquote code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.prose-book figure {
+  margin-block: 2.6em;
+  max-inline-size: var(--reader-wide);
+  margin-inline: auto;
+}
+
+.prose-book figcaption {
+  text-align: left;
+  hyphens: auto;
+}
+
+@media (max-width: 640px) {
+  .prose-book {
+    font-size: 1.125rem;
+    line-height: 1.7;
+    text-align: left;
+    hyphens: manual;
+    -webkit-hyphens: manual;
+  }
+
+  .prose-book :is(h2, h3) {
+    text-wrap: pretty;
+  }
+
+  .prose-book > p:first-child::first-letter {
+    font-size: 2.45em;
+    line-height: 0.86;
+  }
+
+  @supports (initial-letter: 2) {
+    .prose-book > p:first-child::first-letter {
+      initial-letter: 2;
+      font-size: inherit;
+      line-height: inherit;
+    }
+  }
+}
+
+/* ---------- Paper ---------- */
+
+body {
+  background-color: var(--background);
+}
+
+::selection {
+  background: color-mix(in oklch, var(--signal) 22%, transparent);
+}
+
+/* ---------- The scroll ---------- */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+  scroll-padding-block-start: 5.5rem;
+  overscroll-behavior-y: none;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+
+:root {
+  --scroll-thumb: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --scroll-thumb-hover: color-mix(in oklch, var(--foreground) 32%, transparent);
+}
+
+/* Scroll-linked reveal for plates: pure CSS, no JS, no CLS. */
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .prose-book figure,
+    .prose-book > figure,
+    .prose-book section > figure {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 4% cover 20%;
+    }
+  }
+}
+
+/* Entry settle for the article itself. */
+@keyframes page-settle {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-settle {
+    animation: page-settle 0.42s var(--ease-out) both;
+  }
+}
+
+/* Dotted leader between a contents entry and its folio. */
+.toc-leader {
+  flex: 1 1 auto;
+  min-width: 2rem;
+  block-size: 0.5em;
+  margin-block-start: 0.34em;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklch, var(--foreground) 38%, transparent) 0.72px,
+    transparent 0.9px
+  );
+  background-size: 5px 100%;
+  background-repeat: repeat-x;
+  background-position: 0 50%;
 }
 
 .hairline-grid {
@@ -474,22 +745,42 @@
   }
 }
 
+@keyframes vt-settle {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    translate: 0 var(--settle-offset, 10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-withdraw {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--settle-offset, 10px) * -0.5);
+  }
+}
+
 ::view-transition-old(root) {
-  animation-duration: var(--duration-exit);
+  animation: var(--duration-exit) ease-in both vt-withdraw;
 }
 
 ::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-enter) ease-out both vt-fade,
-    var(--duration-move) ease-in-out both vt-slide;
+  --settle-offset: 12px;
+  animation: 0.3s var(--ease-out) both vt-settle;
 }
 
 ::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-enter) ease-out both vt-fade,
-    var(--duration-move) ease-in-out both vt-slide;
+  --settle-offset: -10px;
+  animation: 0.3s var(--ease-out) both vt-settle;
 }
 
 @media (prefers-reduced-motion: reduce) {
