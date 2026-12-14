@@ -42,7 +42,9 @@ To forward questions to a real model, set any of the following on the server (se
 | `HF_TOKEN`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Hosted open-weight providers |
 | `AI_ALLOW_LOCAL_HOSTS` | Set to `1` when self-hosting so the app may reach local model servers |
 
-Visitors can also point the drawer at their own endpoint from the UI. Because that base URL is client-supplied, the server refuses private, loopback, link-local, and cloud-metadata addresses unless `AI_ALLOW_LOCAL_HOSTS` is set, and `/api/ask` is rate limited per caller (12 requests, refilling at 12/min). Set `AI_TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (1 behind Vercel, Netlify, Fly, or a single nginx) so the limiter can tell callers apart; without it every caller shares one bucket, because forwarding headers are client-writable.
+Visitors can also point the drawer at their own endpoint from the UI. Because that base URL is client-supplied, the server refuses private, loopback, link-local, and cloud-metadata addresses unless `AI_ALLOW_LOCAL_HOSTS` is set.
+
+Rate limiting covers provider-backed answers only — the built-in RAG path is never throttled. Each caller gets 12 requests refilling at 12/min when `AI_TRUSTED_PROXY_HOPS` names the proxies in front of the app (1 behind Vercel, Netlify, Fly, or a single nginx), since forwarding headers are client-writable and untrustworthy by default. Without it, provider-backed answers share one 60/min bucket for the whole site.
 
 Be aware that a visitor's API key saved through the drawer lives in that browser's `localStorage`, not on the server.
 

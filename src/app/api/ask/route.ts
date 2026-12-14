@@ -134,22 +134,6 @@ function sseEncode(event: string, data: unknown): Uint8Array {
 }
 
 export async function POST(req: Request) {
-  const identity = callerIdentity(req);
-  // Without a trusted proxy there is only one bucket, so give it headroom.
-  const limit = rateLimit(
-    identity.key,
-    identity.trusted ? {} : { capacity: UNTRUSTED_CAPACITY, refillPerSecond: UNTRUSTED_CAPACITY / 60 }
-  );
-  if (!limit.allowed) {
-    return NextResponse.json(
-      {
-        error: "Too many questions at once. Try again in a moment.",
-        answer: "Too many questions at once. Try again in a moment.",
-      },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
-    );
-  }
-
   const body = (await req.json().catch(() => ({}))) as AskRequestBody;
   const question = (body.question ?? "").trim();
 
@@ -202,6 +186,27 @@ export async function POST(req: Request) {
       );
     }
     pinnedAddresses = safeUrl.addresses;
+  }
+
+  // Only provider-backed answers cost anything, so the built-in RAG path is
+  // never throttled and a shared bucket cannot lock plain questions out.
+  if (backend.kind === "openai-compatible") {
+    const identity = callerIdentity(req);
+    const limit = rateLimit(
+      identity.key,
+      identity.trusted
+        ? {}
+        : { capacity: UNTRUSTED_CAPACITY, refillPerSecond: UNTRUSTED_CAPACITY / 60 }
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: "Too many questions at once. Try again in a moment.",
+          answer: "Too many questions at once. Try again in a moment.",
+        },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+      );
+    }
   }
 
   const chatMessages = buildMessages(systemPrompt, body.history ?? [], question);
