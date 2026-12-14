@@ -48,37 +48,49 @@ export function Figure({
 }) {
   return (
     <figure className={cn("my-10", className)}>
-      <Card className={cn("bg-surface gap-0 py-0 font-sans", bodyClassName)}>
+      <Card
+        className={cn(
+          "bg-surface gap-0 rounded-lg py-0 font-sans ring-foreground/8",
+          bodyClassName
+        )}
+      >
         {children}
       </Card>
       {label || caption ? (
-        <figcaption className="text-muted-foreground mt-3 max-w-[68ch] font-sans text-sm leading-relaxed text-pretty">
+        <figcaption className="text-muted-foreground mt-3.5 flex max-w-[68ch] gap-3 font-sans text-[0.8125rem] leading-[1.6] text-pretty max-sm:flex-col max-sm:gap-1">
           {id ? (
-            <span className="text-foreground font-medium">Figure {id}. </span>
-          ) : null}
-          {label ? (
-            <span className="text-foreground">
-              {label}
-              {/[.?!]$/.test(label) ? " " : ". "}
+            <span className="num text-signal/85 shrink-0 pt-[0.15em] text-[0.625rem] tracking-[0.08em] uppercase">
+              Figure {id}
             </span>
           ) : null}
-          {caption}
-          {provenance ? (
-            <span className="label-mono text-muted-foreground/80 mt-1.5 block">
-              {PROVENANCE_LABELS[provenance]}
-            </span>
-          ) : null}
-          {math ? (
-            <a
-              href={`https://avidlive.ai/llm-math#${math.anchor}`}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-foreground mt-1 inline-flex items-center gap-1 transition-colors"
-            >
-              The math behind {math.topic}, worked in NumPy, at LLM Math
-              <ArrowRightUpIcon className="size-3.5" aria-hidden="true" />
-            </a>
-          ) : null}
+          <span className="min-w-0">
+            {label ? (
+              <span className="text-foreground">
+                {label}
+                {/[.?!]$/.test(label) ? " " : ". "}
+              </span>
+            ) : null}
+            {caption}
+            {provenance ? (
+              <span className="label-mono text-muted-foreground/80 mt-1.5 block">
+                {PROVENANCE_LABELS[provenance]}
+              </span>
+            ) : null}
+            {math ? (
+              <a
+                href={`https://avidlive.ai/llm-math#${math.anchor}`}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-foreground mt-1 inline transition-colors"
+              >
+                The math behind {math.topic}, worked in NumPy, at LLM Math
+                <ArrowRightUpIcon
+                  className="ml-1 inline size-3 -translate-y-px"
+                  aria-hidden="true"
+                />
+              </a>
+            ) : null}
+          </span>
         </figcaption>
       ) : null}
     </figure>

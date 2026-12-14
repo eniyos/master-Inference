@@ -36,6 +36,22 @@ export async function generateMetadata({
   };
 }
 
+function Fleuron() {
+  return (
+    <div aria-hidden="true" className="mt-14 flex items-center justify-center gap-3">
+      <span className="bg-hairline h-px w-10" />
+      <svg viewBox="0 0 24 8" className="text-muted-foreground/55 size-6">
+        <g fill="currentColor">
+          <rect x="1.2" y="2.6" width="2.8" height="2.8" transform="rotate(45 2.6 4)" />
+          <rect x="10.6" y="2.6" width="2.8" height="2.8" transform="rotate(45 12 4)" />
+          <rect x="20" y="2.6" width="2.8" height="2.8" transform="rotate(45 21.4 4)" />
+        </g>
+      </svg>
+      <span className="bg-hairline h-px w-10" />
+    </div>
+  );
+}
+
 export default async function ChapterSectionPage({
   params,
 }: {
@@ -53,64 +69,75 @@ export default async function ChapterSectionPage({
   const { prev, next } = getAdjacentSections(slug, section);
 
   return (
-    <article>
-      <header className="border-hairline border-b pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <article className="page-settle">
+      <header>
+        <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-xs">
           <Link
             href={`/chapters/${chapter.slug}`}
             transitionTypes={["nav-back"]}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+            className="hover:text-foreground inline-flex items-center gap-1.5 font-medium transition-colors"
           >
             <ArrowLeftIcon className="size-3.5" />
             <span>
               {chapterKindLabel(chapter)} · {chapter.title}
             </span>
           </Link>
-          <span className="num text-muted-foreground text-xs">
+          <span className="num text-muted-foreground/60">
             p.{chapter.pages[0]}–{chapter.pages[1]}
           </span>
         </div>
 
-        <h1 className="mt-4 font-serif text-3xl font-medium tracking-tight sm:text-4xl">
-          <span className="num text-signal mr-2.5 text-lg font-normal">
+        <div className="mt-8 flex items-center gap-3">
+          <span className="num text-signal text-[0.6875rem] tracking-[0.14em]">
             {sec.number}
           </span>
-          <span>{sec.title}</span>
+          <span className="bg-hairline h-px flex-1" />
+        </div>
+
+        <h1 className="mt-3.5 font-serif text-[2.1rem] leading-[1.08] font-medium tracking-[-0.022em] text-balance sm:text-[2.5rem]">
+          {sec.title}
         </h1>
 
         {sec.subsections && sec.subsections.length > 0 ? (
-          <nav aria-label="On this page" className="mt-5 flex flex-wrap gap-2">
+          <nav
+            aria-label="On this page"
+            className="border-hairline mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t pt-3"
+          >
+            <span className="label-mono mr-1 text-[0.6875rem]">On this page</span>
             {sec.subsections.map((sub) => (
-              <a
-                key={sub.id}
-                href={`#${sub.id}`}
-                className="border-hairline bg-surface/60 text-muted-foreground hover:text-foreground hover:border-foreground/25 inline-flex items-baseline gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors"
-              >
-                <span className="num text-[0.7rem] opacity-70">
-                  {sub.number}
-                </span>
-                <span>{sub.title}</span>
-              </a>
+              <span key={sub.id} className="flex items-baseline gap-1.5">
+                <a
+                  href={`#${sub.id}`}
+                  className="group text-muted-foreground hover:text-foreground inline-flex items-baseline gap-1.5 font-serif text-[0.8125rem] leading-relaxed transition-colors"
+                >
+                  <span className="num text-muted-foreground/60 text-[0.625rem] tracking-[0.06em]">
+                    {sub.number}
+                  </span>
+                  <span>{sub.title}</span>
+                </a>
+              </span>
             ))}
           </nav>
         ) : null}
       </header>
 
-      <div className="prose-book mt-8">{renderBody()}</div>
+      <div className="prose-book mt-9">{renderBody()}</div>
+
+      <Fleuron />
 
       <nav
         aria-label="Section navigation"
-        className="border-hairline mt-16 grid gap-3 border-t pt-8 sm:grid-cols-2"
+        className="border-hairline mt-10 grid gap-3 border-t pt-7 sm:grid-cols-2"
       >
         {prev ? (
           <Link
             href={prev.href}
             transitionTypes={[getTransitionType(slug, prev.slug)]}
-            className="border-hairline hover:bg-surface group flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors"
+            className="group hover:bg-surface/70 flex items-center gap-3 rounded-md px-1 py-2 transition-colors"
           >
-            <ArrowLeftIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeftIcon className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-all group-hover:-translate-x-0.5" />
             <div className="min-w-0">
-              <div className="label-mono">Previous</div>
+              <div className="label-mono text-[0.6875rem]">Previous</div>
               <div className="truncate text-sm font-medium">
                 <span className="num text-muted-foreground mr-1.5 text-xs">
                   {prev.number}
@@ -123,11 +150,11 @@ export default async function ChapterSectionPage({
           <Link
             href={`/chapters/${chapter.slug}`}
             transitionTypes={["nav-back"]}
-            className="border-hairline hover:bg-surface group flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors"
+            className="group hover:bg-surface/70 flex items-center gap-3 rounded-md px-1 py-2 transition-colors"
           >
-            <ArrowLeftIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeftIcon className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-all group-hover:-translate-x-0.5" />
             <div className="min-w-0">
-              <div className="label-mono">Chapter overview</div>
+              <div className="label-mono text-[0.6875rem]">Chapter overview</div>
               <div className="truncate text-sm font-medium">{chapter.title}</div>
             </div>
           </Link>
@@ -137,10 +164,10 @@ export default async function ChapterSectionPage({
           <Link
             href={next.href}
             transitionTypes={[getTransitionType(slug, next.slug)]}
-            className="border-hairline hover:bg-surface group flex items-center justify-end gap-3 rounded-lg border px-4 py-3 text-right transition-colors"
+            className="group hover:bg-surface/70 flex items-center justify-end gap-3 rounded-md px-1 py-2 text-right transition-colors"
           >
             <div className="min-w-0">
-              <div className="label-mono">Next</div>
+              <div className="label-mono text-[0.6875rem]">Next</div>
               <div className="truncate text-sm font-medium">
                 <span className="num text-muted-foreground mr-1.5 text-xs">
                   {next.number}
@@ -148,21 +175,21 @@ export default async function ChapterSectionPage({
                 {next.label}
               </div>
             </div>
-            <ArrowRightIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRightIcon className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-all group-hover:translate-x-0.5" />
           </Link>
         ) : (
           <Link
             href="/chapters/reading"
             transitionTypes={["nav-forward"]}
-            className="border-hairline hover:bg-surface group flex items-center justify-end gap-3 rounded-lg border px-4 py-3 text-right transition-colors"
+            className="group hover:bg-surface/70 flex items-center justify-end gap-3 rounded-md px-1 py-2 text-right transition-colors"
           >
             <div className="min-w-0">
-              <div className="label-mono">Appendix</div>
+              <div className="label-mono text-[0.6875rem]">Appendix</div>
               <div className="truncate text-sm font-medium">
                 Further reading
               </div>
             </div>
-            <ArrowRightIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRightIcon className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-all group-hover:translate-x-0.5" />
           </Link>
         )}
       </nav>

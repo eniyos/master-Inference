@@ -89,6 +89,8 @@
   display: block;
   width: 100%;
   height: auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 42px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 42px);
   mix-blend-mode: multiply;
   pointer-events: none;
   user-select: none;

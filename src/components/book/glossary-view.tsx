@@ -147,13 +147,13 @@ export function GlossaryView() {
                         : "transition-colors duration-700"
                     )}
                   >
-                    <dt className="text-foreground inline text-base font-medium">
+                    <dt className="text-foreground inline font-serif text-[1.0625rem] font-semibold tracking-[-0.008em]">
                       {entry.term}
                     </dt>
                     <span aria-hidden="true" className="text-muted-foreground/40">
                       {" — "}
                     </span>
-                    <dd className="text-muted-foreground ml-0 inline text-base leading-relaxed">
+                    <dd className="text-foreground/80 ml-0 inline font-serif text-[1rem] leading-[1.62]">
                       {entry.definition}
                     </dd>
                   </div>

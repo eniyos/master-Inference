@@ -14,8 +14,8 @@ import {
 const INTERACTIVE_SELECTOR =
   'a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], summary, label[for], input[type="checkbox"], input[type="radio"], select';
 
-const SCROLL_STEP_PX = 72;
-const SCROLL_COOLDOWN_MS = 48;
+const SCROLL_STEP_PX = 104;
+const SCROLL_COOLDOWN_MS = 64;
 const SLIDER_COOLDOWN_MS = 38;
 
 export function SoundEffects() {

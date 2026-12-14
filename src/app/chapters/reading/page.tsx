@@ -210,50 +210,54 @@ const GROUPS: Array<{
 
 export default function ReadingPage() {
   return (
-    <div>
-      <header className="mb-10">
+    <div className="page-settle">
+      <header className="mb-12">
         <div className="label-mono">Appendix B · Pages 231–256</div>
-        <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight sm:text-4xl">
+        <h1 className="mt-3 font-serif text-[2.1rem] leading-[1.08] font-medium tracking-[-0.022em] sm:text-[2.5rem]">
           Further reading
         </h1>
-        <p className="text-muted-foreground mt-3 max-w-[62ch] text-base leading-relaxed">
+        <p className="text-muted-foreground mt-4 max-w-[38rem] font-serif text-[1.0625rem] leading-[1.65] text-pretty">
           The papers and posts worth your time. Primary sources grouped by area:
           architecture, developer tools, frontier open models, GPU
           infrastructure, optimization research, and evaluation.
         </p>
       </header>
 
-      <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-10">
         {GROUPS.map((group) => (
           <section key={group.id}>
             <h2
               id={group.id}
-              className="border-hairline mb-4 flex scroll-mt-24 items-baseline gap-3 border-b pb-2.5 font-serif text-xl font-medium"
+              className="border-hairline flex scroll-mt-24 items-baseline gap-3 border-b pb-2.5"
             >
-              <span className="num text-signal text-sm">{group.number}</span>
-              <span>{group.title}</span>
+              <span className="num text-signal text-[0.6875rem] tracking-[0.08em]">
+                {group.number}
+              </span>
+              <span className="font-serif text-[1.3rem] font-medium tracking-[-0.018em]">
+                {group.title}
+              </span>
             </h2>
-            <ul className="border-hairline divide-hairline divide-y overflow-hidden rounded-lg border">
+            <ul className="mt-1">
               {group.items.map((item) => (
-                <li key={item.title}>
+                <li key={item.title} className="border-hairline border-b last:border-b-0">
                   <a
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:bg-surface group flex items-start justify-between gap-4 px-4 py-3.5 transition-colors"
+                    className="group flex items-start justify-between gap-6 py-4"
                   >
-                    <div className="min-w-0">
-                      <div className="text-foreground group-hover:text-signal text-sm font-medium transition-colors">
+                    <span className="min-w-0">
+                      <span className="group-hover:text-signal block font-serif text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] transition-colors">
                         {item.title}
-                      </div>
-                      <div className="text-muted-foreground mt-0.5 text-xs">
+                      </span>
+                      <span className="num text-muted-foreground/70 mt-1 block text-[0.625rem] tracking-[0.07em] uppercase">
                         {item.authors}
-                      </div>
-                      <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+                      </span>
+                      <span className="text-foreground/70 mt-2 block font-serif text-[0.9375rem] leading-[1.6] text-pretty">
                         {item.note}
-                      </p>
-                    </div>
-                    <ArrowRightUpIcon className="text-muted-foreground group-hover:text-signal mt-0.5 size-4 shrink-0 transition-colors" />
+                      </span>
+                    </span>
+                    <ArrowRightUpIcon className="text-muted-foreground/40 group-hover:text-signal mt-1.5 size-3.5 shrink-0 transition-colors" />
                   </a>
                 </li>
               ))}
