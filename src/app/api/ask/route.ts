@@ -246,12 +246,8 @@ export async function POST(req: Request) {
             model: currentModel,
           })
         );
-        // Smooth token-sized chunks so the drawer streams naturally even offline
-        const tokens = fallbackAnswer.match(/\S+\s*/g) ?? [fallbackAnswer];
-        for (const tok of tokens) {
-          if (req.signal.aborted) break;
-          controller.enqueue(sseEncode("delta", { text: tok }));
-          await new Promise((r) => setTimeout(r, 12));
+        if (!req.signal.aborted) {
+          controller.enqueue(sseEncode("delta", { text: fallbackAnswer }));
         }
         controller.enqueue(sseEncode("done", {}));
         controller.close();
