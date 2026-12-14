@@ -270,13 +270,14 @@ export async function POST(req: Request) {
         );
 
         if (!upstream.ok || !upstream.body) {
-          const errText = await upstream.text().catch(() => "");
+          await upstream.body?.cancel().catch(() => {});
+          console.warn(
+            `ask: ${backend.providerLabel} responded ${upstream.status} ${upstream.statusText}`
+          );
           if (explicitOverride) {
             controller.enqueue(
               sseEncode("error", {
-                message: `Upstream API (${backend.providerLabel}) returned ${upstream.status}${
-                  errText ? `: ${errText.slice(0, 180)}` : ""
-                }`,
+                message: `Upstream API (${backend.providerLabel}) returned ${upstream.status}. Check the model name and API key, then try again.`,
               })
             );
             controller.close();
