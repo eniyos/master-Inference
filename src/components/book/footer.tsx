@@ -39,13 +39,13 @@ export function Footer() {
           <picture>
             <source
               type="image/webp"
-              srcSet="/assets/footer-1085.webp 1085w, /assets/footer-2170.webp 2115w"
-              sizes="120vw"
+              srcSet="/assets/footer-1085.webp 1085w, /assets/footer-1600.webp 1600w, /assets/footer-2170.webp 2115w"
+              sizes="100vw"
             />
             <img
               src="/assets/footer-2170.webp"
-              srcSet="/assets/footer-1085.webp 1085w, /assets/footer-2170.webp 2115w"
-              sizes="120vw"
+              srcSet="/assets/footer-1085.webp 1085w, /assets/footer-1600.webp 1600w, /assets/footer-2170.webp 2115w"
+              sizes="100vw"
               alt="Illustration of the Golden Gate Bridge"
               width={2115}
               height={744}
