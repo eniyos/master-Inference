@@ -11,19 +11,22 @@ export interface FooterWavePalette {
   readonly isDark: boolean;
   /** Paper colour the wave dissolves into (`--background`). */
   readonly paper: Rgb;
-  /** Accent the dither inks in with (`--signal`). */
+  /** Accent the dither inks in with (`--chart-2`, the jacket orange). */
   readonly wave: Rgb;
 }
+
+/** The book jacket's orange, used in both themes so field and cover read as one ink. */
+export const JACKET_ORANGE = [255 / 255, 105 / 255, 0 / 255] as Rgb;
 
 /** Spec defaults, used when a token cannot be resolved from the document. */
 export const FOOTER_WAVE_FALLBACK = {
   dark: {
     paper: [20 / 255, 19 / 255, 17 / 255] as Rgb,
-    wave: [199 / 255, 96 / 255, 58 / 255] as Rgb,
+    wave: JACKET_ORANGE,
   },
   light: {
     paper: [246 / 255, 244 / 255, 239 / 255] as Rgb,
-    wave: [232 / 255, 82 / 255, 25 / 255] as Rgb,
+    wave: JACKET_ORANGE,
   },
 } as const;
 
@@ -40,27 +43,6 @@ export const BAYER_8X8: readonly number[] = [
 ];
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-
-const LUMA = [0.2126, 0.7152, 0.0722] as const;
-
-/**
- * Pull a saturated UI accent toward its own luminance. `--signal` is tuned for
- * text and icons, so unmixed it floods the dither field; the spec's oxide is
- * the same hue at roughly half the chroma.
- */
-export function softenColor(color: Rgb, amount: number): Rgb {
-  const mix = clamp01(amount);
-  if (mix === 0) return color;
-  const luma = color[0] * LUMA[0] + color[1] * LUMA[1] + color[2] * LUMA[2];
-  return [
-    color[0] + (luma - color[0]) * mix,
-    color[1] + (luma - color[1]) * mix,
-    color[2] + (luma - color[2]) * mix,
-  ];
-}
-
-/** How far each theme's accent moves toward the oxide in the spec. */
-export const ACCENT_SOFTENING = { dark: 0.45, light: 0 } as const;
 
 /** Threshold for one stipple cell, normalised to 0-1 with REPEAT wrapping. */
 export function bayerAt(x: number, y: number): number {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACCENT_SOFTENING,
   BAYER_8X8,
   bayerAt,
+  FOOTER_WAVE_FALLBACK,
+  JACKET_ORANGE,
   parseCssColor,
-  softenColor,
   stippleValue,
   toByteChannels,
   type Rgb,
@@ -100,23 +100,10 @@ describe("stippleValue", () => {
   });
 });
 
-describe("softenColor", () => {
-  it("keeps greys and unsoftened colours untouched", () => {
-    expect(toByteChannels(softenColor([0.5, 0.5, 0.5], 0.5))).toEqual([128, 128, 128]);
-    const accent: Rgb = [234 / 255, 88 / 255, 12 / 255];
-    expect(softenColor(accent, ACCENT_SOFTENING.light)).toEqual(accent);
-  });
-
-  it("moves a saturated accent toward the spec's oxide without changing luma", () => {
-    const signal: Rgb = [1, 105 / 255, 0];
-    const oxide = toByteChannels(softenColor(signal, ACCENT_SOFTENING.dark));
-    const [r, g, b] = oxide;
-    const luma = (c: Rgb) => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
-    expect(Math.abs(luma(oxide.map((v) => v / 255) as unknown as Rgb) - luma(signal))).toBeLessThan(0.01);
-    // spec dark oxide is #c7603a; the softened --signal lands beside it
-    expect(r).toBeGreaterThan(180);
-    expect(g).toBeGreaterThan(90);
-    expect(g).toBeLessThan(140);
-    expect(b).toBeGreaterThan(30);
+describe("jacket orange", () => {
+  it("falls back to the book jacket's ink in both themes", () => {
+    expect(FOOTER_WAVE_FALLBACK.dark.wave).toBe(JACKET_ORANGE);
+    expect(FOOTER_WAVE_FALLBACK.light.wave).toBe(JACKET_ORANGE);
+    expect(toByteChannels(JACKET_ORANGE)).toEqual([255, 105, 0]);
   });
 });
