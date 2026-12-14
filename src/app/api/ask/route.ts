@@ -9,6 +9,9 @@ import {
 } from "@/lib/ai-providers";
 import { retrieveBookContext } from "@/lib/ask-context";
 import { assertSafeEndpoint } from "@/lib/endpoint-guard";
+import { callerKey, rateLimit } from "@/lib/rate-limit";
+
+const MAX_QUESTION_CHARS = 2000;
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -121,12 +124,33 @@ function sseEncode(event: string, data: unknown): Uint8Array {
 }
 
 export async function POST(req: Request) {
+  const limit = rateLimit(callerKey(req));
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        error: "Too many questions at once. Try again in a moment.",
+        answer: "Too many questions at once. Try again in a moment.",
+      },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const body = (await req.json().catch(() => ({}))) as AskRequestBody;
   const question = (body.question ?? "").trim();
 
   if (!question) {
     return NextResponse.json(
       { answer: "Ask any question about inference engineering or the book chapters." },
+      { status: 400 }
+    );
+  }
+
+  if (question.length > MAX_QUESTION_CHARS) {
+    return NextResponse.json(
+      {
+        error: `Questions are limited to ${MAX_QUESTION_CHARS} characters.`,
+        answer: `Questions are limited to ${MAX_QUESTION_CHARS} characters.`,
+      },
       { status: 400 }
     );
   }
