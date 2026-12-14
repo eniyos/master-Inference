@@ -33,31 +33,7 @@ export default function HomePage() {
 
         <main className="mx-auto max-w-5xl px-5 pt-12 pb-14 sm:pt-16">
           <div className="grid gap-12 md:grid-cols-[14.5rem_minmax(0,1fr)] md:gap-16">
-            <div className="order-2 md:order-1 md:sticky md:top-[calc(4rem+1.5rem)] md:self-start">
-              <Cover />
-              <div className="mt-7 flex flex-col gap-2">
-                <ContinueReading />
-                <HeroActionButton
-                  href="/chapters/glossary"
-                  icon={<ListUnorderedIcon className="size-4" />}
-                  label="Glossary"
-                />
-                <HeroActionButton
-                  href="/chapters/reading"
-                  icon={<FileTextIcon className="size-4" />}
-                  label="Further reading"
-                />
-                <HeroActionButton
-                  href={SOURCE_BOOK.url}
-                  icon={<BookOpenIcon className="size-4" />}
-                  label="The source book"
-                  external
-                />
-              </div>
-            </div>
-
-            <div className="order-1 min-w-0 md:order-2 page-settle">
-              <header className="max-w-[34rem]">
+            <header className="max-w-[34rem] md:col-start-2 md:row-start-1">
               <p className="eyebrow text-muted-foreground">
                 An interactive guide to inference engineering
               </p>
@@ -87,9 +63,33 @@ export default function HomePage() {
                 rewrote the explanations and built simulators for the parts you
                 grasp faster by turning a dial than by reading a paragraph.
               </p>
-              </header>
+            </header>
 
-              <section className="mt-12">
+            <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:sticky md:top-[calc(4rem+1.5rem)] md:self-start">
+              <Cover />
+              <div className="mt-7 flex flex-col gap-2">
+                <ContinueReading />
+                <HeroActionButton
+                  href="/chapters/glossary"
+                  icon={<ListUnorderedIcon className="size-4" />}
+                  label="Glossary"
+                />
+                <HeroActionButton
+                  href="/chapters/reading"
+                  icon={<FileTextIcon className="size-4" />}
+                  label="Further reading"
+                />
+                <HeroActionButton
+                  href={SOURCE_BOOK.url}
+                  icon={<BookOpenIcon className="size-4" />}
+                  label="The source book"
+                  external
+                />
+              </div>
+            </div>
+
+            <div className="min-w-0 page-settle md:col-start-2 md:row-start-2">
+              <section>
                 <h2 className="section-title">Try one</h2>
                 <p className={LEDE}>
                   This one is from chapter 1. Press run, then drag the sliders
