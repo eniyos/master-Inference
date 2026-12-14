@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { CURRICULUM, sectionHref } from "@/lib/curriculum";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://master-inference.com";
+  const base = SITE_URL;
   const routes: string[] = [
     "/",
     "/chapters",

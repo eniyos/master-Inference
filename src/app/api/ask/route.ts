@@ -10,6 +10,7 @@ import {
 import { retrieveBookContext } from "@/lib/ask-context";
 import { assertSafeEndpoint } from "@/lib/endpoint-guard";
 import { callerKey, rateLimit } from "@/lib/rate-limit";
+import { SITE_URL } from "@/lib/site";
 
 const MAX_QUESTION_CHARS = 2000;
 
@@ -98,7 +99,7 @@ async function callUpstreamChat(
     headers.Authorization = `Bearer ${backend.apiKey}`;
   }
   if (endpoint.includes("openrouter.ai")) {
-    headers["HTTP-Referer"] = "https://master-inference.com";
+    headers["HTTP-Referer"] = SITE_URL;
     headers["X-Title"] = "Master Inference";
   }
 
