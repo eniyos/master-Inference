@@ -63,7 +63,8 @@ export function ReadingRail() {
   return (
     <nav
       aria-label="Sections"
-      className="fixed top-1/2 right-6 z-40 hidden -translate-y-1/2 lg:block"
+      style={{ right: "calc(1.5rem + var(--ask-ai-w, 0rem))" }}
+      className="fixed top-1/2 z-40 hidden -translate-y-1/2 transition-[right] duration-300 ease-[var(--ease-out)] motion-reduce:transition-none lg:block"
     >
       <div className="relative h-[min(50vh,20rem)] w-4">
         <span className="bg-hairline absolute inset-y-0 left-1/2 w-px -translate-x-1/2" />

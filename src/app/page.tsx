@@ -124,11 +124,11 @@ export default function HomePage() {
                       key={chapter.slug}
                       className="border-hairline border-b py-6"
                     >
-                      <div className="flex items-baseline gap-3">
+                      <div className="flex items-baseline gap-2 sm:gap-3">
                         <span className="num text-signal/80 w-4 shrink-0 text-[0.6875rem] tracking-[0.05em]">
                           {chapter.number ?? ""}
                         </span>
-                        <h3 className="flex min-w-0 shrink-0 items-baseline gap-2 font-serif text-[1.3rem] leading-tight font-medium tracking-[-0.018em]">
+                        <h3 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[1.3rem] leading-tight font-medium tracking-[-0.018em] text-pretty">
                           <Link
                             href={chapterHref}
                             transitionTypes={["nav-forward"]}
@@ -137,8 +137,8 @@ export default function HomePage() {
                             {chapter.title}
                           </Link>
                         </h3>
-                        <span className="toc-leader -translate-y-[0.1em]" />
-                        <span className="num text-muted-foreground/60 shrink-0 text-[0.6875rem]">
+                        <span className="toc-leader hidden -translate-y-[0.1em] sm:block" />
+                        <span className="num text-muted-foreground/60 hidden shrink-0 text-[0.6875rem] whitespace-nowrap sm:block">
                           p. {chapter.pages[0]}–{chapter.pages[1]}
                         </span>
                         <Link
