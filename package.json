@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "export:footer": "bash scripts/export-footer-images.sh"
+    "export:footer": "bash scripts/export-footer-images.sh",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,6 +31,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.1.11",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.7"
   }
 }

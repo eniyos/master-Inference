@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Literata } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
-import { SITE_AUTHOR } from "@/lib/site";
+import { SITE_AUTHOR, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -33,6 +33,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Master Inference: inference engineering, explained interactively",
     template: "%s · Master Inference",

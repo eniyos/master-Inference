@@ -638,9 +638,18 @@ function AskAiDrawer() {
         ]);
       };
 
+      const typeOut = async (text: string) => {
+        const step = Math.max(2, Math.ceil(text.length / 80));
+        for (let i = 0; i < text.length; i += step) {
+          if (ctrl.signal.aborted) return;
+          ensureMessage(text.slice(i, i + step));
+          scrollBottom();
+          await new Promise((r) => setTimeout(r, 16));
+        }
+      };
+
       while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+        const { done, value } = await reader.read();        if (done) break;
         buffer += decoder.decode(value, { stream: true });
 
         const frames = buffer.split("\n\n");
@@ -668,8 +677,12 @@ function AskAiDrawer() {
             msgModel = payload.model;
             setStreamingReads(msgReads);
           } else if (evt === "delta" && typeof payload.text === "string") {
-            ensureMessage(payload.text);
-            scrollBottom();
+            if (payload.text.length > 240) {
+              await typeOut(payload.text);
+            } else {
+              ensureMessage(payload.text);
+              scrollBottom();
+            }
           } else if (evt === "error") {
             throw new Error(payload.message ?? "Upstream API request failed.");
           }
@@ -797,7 +810,7 @@ function AskAiDrawer() {
               ))}
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-5" role="log" aria-live="polite" aria-label="Conversation">
               {messages.map((msg) =>
                 msg.role === "user" ? (
                   <div key={msg.id} className="flex justify-end">

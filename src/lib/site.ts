@@ -1,5 +1,9 @@
 export const SITE_NAME = "Master Inference";
 
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://master-inference.com"
+).replace(/\/+$/, "");
+
 export const SITE_AUTHOR = {
   name: "Eniyan Yosuva",
   username: "eniyos",

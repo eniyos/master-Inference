@@ -8,6 +8,13 @@ import {
   validateEndpointUrl,
 } from "@/lib/ai-providers";
 import { retrieveBookContext } from "@/lib/ask-context";
+import { resolveSafeEndpoint } from "@/lib/endpoint-guard";
+import { postJsonPinned } from "@/lib/pinned-fetch";
+import { callerIdentity, rateLimit } from "@/lib/rate-limit";
+import { SITE_URL } from "@/lib/site";
+
+const MAX_QUESTION_CHARS = 2000;
+const UNTRUSTED_CAPACITY = 60;
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -84,7 +91,8 @@ async function callUpstreamChat(
   backend: ResolvedBackend,
   messages: Array<{ role: string; content: string }>,
   stream: boolean,
-  signal: AbortSignal
+  signal: AbortSignal,
+  pinnedAddresses?: string[]
 ) {
   const endpoint = buildChatCompletionsUrl(backend.baseUrl ?? "");
   const headers: Record<string, string> = {
@@ -94,20 +102,27 @@ async function callUpstreamChat(
     headers.Authorization = `Bearer ${backend.apiKey}`;
   }
   if (endpoint.includes("openrouter.ai")) {
-    headers["HTTP-Referer"] = "https://master-inference.com";
+    headers["HTTP-Referer"] = SITE_URL;
     headers["X-Title"] = "Master Inference";
+  }
+
+  const payload = JSON.stringify({
+    model: backend.model,
+    messages,
+    temperature: 0.3,
+    max_tokens: 900,
+    stream,
+  });
+
+  if (pinnedAddresses && pinnedAddresses.length > 0) {
+    return postJsonPinned({ url: endpoint, addresses: pinnedAddresses, headers, body: payload, signal });
   }
 
   return fetch(endpoint, {
     method: "POST",
     headers,
-    body: JSON.stringify({
-      model: backend.model,
-      messages,
-      temperature: 0.3,
-      max_tokens: 900,
-      stream,
-    }),
+    redirect: "manual",
+    body: payload,
     signal,
   });
 }
@@ -129,6 +144,16 @@ export async function POST(req: Request) {
     );
   }
 
+  if (question.length > MAX_QUESTION_CHARS) {
+    return NextResponse.json(
+      {
+        error: `Questions are limited to ${MAX_QUESTION_CHARS} characters.`,
+        answer: `Questions are limited to ${MAX_QUESTION_CHARS} characters.`,
+      },
+      { status: 400 }
+    );
+  }
+
   const wantsStream =
     body.stream === true ||
     req.headers.get("accept")?.includes("text/event-stream") === true;
@@ -143,6 +168,47 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: configError, answer: configError }, { status: 400 });
   }
 
+  const clientPickedBackend =
+    body.config !== undefined && body.config.provider !== undefined &&
+    body.config.provider !== "auto";
+  let pinnedAddresses: string[] | undefined;
+  if (clientPickedBackend && backend.kind === "openai-compatible") {
+    const safeUrl = await resolveSafeEndpoint(backend.baseUrl ?? "");
+    if (!safeUrl) {
+      return NextResponse.json(
+        {
+          error:
+            "That endpoint is not reachable from this server. Use a public http(s) URL, or set AI_ALLOW_LOCAL_HOSTS when self-hosting a local model server.",
+          answer:
+            "That endpoint is not reachable from this server. Use a public http(s) URL, or set AI_ALLOW_LOCAL_HOSTS when self-hosting a local model server.",
+        },
+        { status: 400 }
+      );
+    }
+    pinnedAddresses = safeUrl.addresses;
+  }
+
+  // Only provider-backed answers cost anything, so the built-in RAG path is
+  // never throttled and a shared bucket cannot lock plain questions out.
+  if (backend.kind === "openai-compatible") {
+    const identity = callerIdentity(req);
+    const limit = rateLimit(
+      identity.key,
+      identity.trusted
+        ? {}
+        : { capacity: UNTRUSTED_CAPACITY, refillPerSecond: UNTRUSTED_CAPACITY / 60 }
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: "Too many questions at once. Try again in a moment.",
+          answer: "Too many questions at once. Try again in a moment.",
+        },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+      );
+    }
+  }
+
   const chatMessages = buildMessages(systemPrompt, body.history ?? [], question);
 
   // Non-streaming JSON mode (REST API / OpenAPI callers)
@@ -153,7 +219,8 @@ export async function POST(req: Request) {
           backend,
           chatMessages,
           false,
-          req.signal
+          req.signal,
+          pinnedAddresses
         );
         if (upstream.ok) {
           const json = (await upstream.json()) as {
@@ -201,12 +268,8 @@ export async function POST(req: Request) {
             model: currentModel,
           })
         );
-        // Smooth token-sized chunks so the drawer streams naturally even offline
-        const tokens = fallbackAnswer.match(/\S+\s*/g) ?? [fallbackAnswer];
-        for (const tok of tokens) {
-          if (req.signal.aborted) break;
-          controller.enqueue(sseEncode("delta", { text: tok }));
-          await new Promise((r) => setTimeout(r, 12));
+        if (!req.signal.aborted) {
+          controller.enqueue(sseEncode("delta", { text: fallbackAnswer }));
         }
         controller.enqueue(sseEncode("done", {}));
         controller.close();
@@ -222,17 +285,19 @@ export async function POST(req: Request) {
           backend,
           chatMessages,
           true,
-          req.signal
+          req.signal,
+          pinnedAddresses
         );
 
         if (!upstream.ok || !upstream.body) {
-          const errText = await upstream.text().catch(() => "");
+          await upstream.body?.cancel().catch(() => {});
+          console.warn(
+            `ask: ${backend.providerLabel} responded ${upstream.status} ${upstream.statusText}`
+          );
           if (explicitOverride) {
             controller.enqueue(
               sseEncode("error", {
-                message: `Upstream API (${backend.providerLabel}) returned ${upstream.status}${
-                  errText ? `: ${errText.slice(0, 180)}` : ""
-                }`,
+                message: `Upstream API (${backend.providerLabel}) returned ${upstream.status}. Check the model name and API key, then try again.`,
               })
             );
             controller.close();
