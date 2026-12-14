@@ -11,23 +11,20 @@ export interface FooterWavePalette {
   readonly isDark: boolean;
   /** Paper colour the wave dissolves into (`--background`). */
   readonly paper: Rgb;
-  /** Accent the dither inks in with (`--chart-2`, the jacket orange). */
+  /** The ink the dither is printed in (`WAVE_INK`, both themes). */
   readonly wave: Rgb;
 }
 
-/** The book jacket's orange, used in both themes so field and cover read as one ink. */
-export const JACKET_ORANGE = [255 / 255, 105 / 255, 0 / 255] as Rgb;
+/**
+ * The ink: one literal for both themes, no hue or saturation shifts. Change this
+ * line to re-colour the field everywhere.
+ */
+export const WAVE_INK: Rgb = [255 / 255, 144 / 255, 77 / 255];
 
-/** Spec defaults, used when a token cannot be resolved from the document. */
-export const FOOTER_WAVE_FALLBACK = {
-  dark: {
-    paper: [20 / 255, 19 / 255, 17 / 255] as Rgb,
-    wave: JACKET_ORANGE,
-  },
-  light: {
-    paper: [246 / 255, 244 / 255, 239 / 255] as Rgb,
-    wave: JACKET_ORANGE,
-  },
+/** Paper fallbacks, used only when `--background` cannot be resolved. */
+export const PAPER_FALLBACK = {
+  dark: [20 / 255, 19 / 255, 17 / 255] as Rgb,
+  light: [246 / 255, 244 / 255, 239 / 255] as Rgb,
 } as const;
 
 /** 8x8 Bayer threshold matrix, 0-255, row-major (matches the GLSL texture). */

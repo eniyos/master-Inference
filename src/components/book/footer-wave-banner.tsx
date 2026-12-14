@@ -4,7 +4,8 @@ import * as React from "react";
 import {
   BAYER_8X8,
   bayerAt,
-  FOOTER_WAVE_FALLBACK,
+  WAVE_INK,
+  PAPER_FALLBACK,
   parseCssColor,
   stippleValue,
   toByteChannels,
@@ -32,10 +33,6 @@ const FRAG_SRC = `
   uniform vec2 uMousePos;
   uniform float uMouseStrength;
   uniform sampler2D uBayerTex;
-
-  // The jacket orange is denser than the spec's oxide, so the light branch paints
-  // slightly lighter; revert this single value to 0.92 for the spec's coverage.
-  const float LIGHT_INK_ALPHA = 0.80;
 
   vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
   vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
@@ -122,7 +119,7 @@ const FRAG_SRC = `
       vec3 ink = q < 0.72
         ? mix(uBgColor, uWaveColor, clamp(q * 1.25, 0.0, 1.0))
         : mix(uWaveColor, deepInk, (q - 0.72) / 0.28);
-      float a = step(0.18, q) * smoothstep(0.04, 0.24, lightFade) * LIGHT_INK_ALPHA;
+      float a = step(0.18, q) * smoothstep(0.04, 0.24, lightFade) * 0.92;
       gl_FragColor = vec4(ink * a, a);
     }
   }
@@ -317,11 +314,10 @@ export function FooterWaveBanner() {
     // Cached: the palette is re-resolved on theme change and resize, never per frame.
     const resolvePalette = (): FooterWavePalette => {
       const isDark = document.documentElement.classList.contains("dark");
-      const fallback = isDark ? FOOTER_WAVE_FALLBACK.dark : FOOTER_WAVE_FALLBACK.light;
       return {
         isDark,
-        paper: readToken("--background") ?? fallback.paper,
-        wave: readToken("--chart-2") ?? fallback.wave,
+        paper: readToken("--background") ?? (isDark ? PAPER_FALLBACK.dark : PAPER_FALLBACK.light),
+        wave: WAVE_INK,
       };
     };
 

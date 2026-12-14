@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BAYER_8X8,
   bayerAt,
-  FOOTER_WAVE_FALLBACK,
-  JACKET_ORANGE,
+  WAVE_INK,
+  PAPER_FALLBACK,
   parseCssColor,
   stippleValue,
   toByteChannels,
@@ -100,10 +100,13 @@ describe("stippleValue", () => {
   });
 });
 
-describe("jacket orange", () => {
-  it("falls back to the book jacket's ink in both themes", () => {
-    expect(FOOTER_WAVE_FALLBACK.dark.wave).toBe(JACKET_ORANGE);
-    expect(FOOTER_WAVE_FALLBACK.light.wave).toBe(JACKET_ORANGE);
-    expect(toByteChannels(JACKET_ORANGE)).toEqual([255, 105, 0]);
+describe("wave ink", () => {
+  it("is the single literal #FF904D", () => {
+    expect(toByteChannels(WAVE_INK)).toEqual([255, 144, 77]);
+  });
+
+  it("keeps paper fallbacks per theme", () => {
+    expect(toByteChannels(PAPER_FALLBACK.light)).toEqual([246, 244, 239]);
+    expect(toByteChannels(PAPER_FALLBACK.dark)).toEqual([20, 19, 17]);
   });
 });
