@@ -40,7 +40,6 @@ export default function PrivacyPage() {
             </p>
           </div>
         </main>
-
       </div>
     </ChapterTransition>
   );

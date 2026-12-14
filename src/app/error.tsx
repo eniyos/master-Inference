@@ -47,7 +47,6 @@ export default function Error({
           </Link>
         </div>
       </main>
-
     </div>
   );
 }

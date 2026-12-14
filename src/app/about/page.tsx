@@ -55,7 +55,6 @@ export default function AboutPage() {
             </p>
           </div>
         </main>
-
       </div>
     </ChapterTransition>
   );
