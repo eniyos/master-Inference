@@ -22,15 +22,26 @@ type LookupCallback = (
   family?: number
 ) => void;
 
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
 function toResponse(res: IncomingMessage): Response {
   const headers = new Headers();
   for (const [key, value] of Object.entries(res.headers)) {
     if (typeof value === "string") headers.set(key, value);
     else if (Array.isArray(value)) headers.set(key, value.join(", "));
   }
+
+  const status = res.statusCode ?? 502;
+  if (NULL_BODY_STATUSES.has(status)) {
+    // A null-body status must not carry a stream, and the socket still needs
+    // draining so the connection is reusable or closed cleanly.
+    res.resume();
+    return new Response(null, { status, statusText: res.statusMessage ?? "", headers });
+  }
+
   const body = Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>;
   return new Response(body, {
-    status: res.statusCode ?? 502,
+    status,
     statusText: res.statusMessage ?? "",
     headers,
   });
@@ -81,7 +92,14 @@ export function postJsonPinned({
         lookup: lookup as unknown as import("node:net").LookupFunction,
         signal,
       },
-      (res) => resolve(toResponse(res))
+      (res) => {
+        try {
+          resolve(toResponse(res));
+        } catch (error) {
+          res.resume();
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      }
     );
 
     request.setTimeout(timeoutMs, () => {

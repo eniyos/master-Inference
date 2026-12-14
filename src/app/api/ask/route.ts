@@ -10,10 +10,11 @@ import {
 import { retrieveBookContext } from "@/lib/ask-context";
 import { resolveSafeEndpoint } from "@/lib/endpoint-guard";
 import { postJsonPinned } from "@/lib/pinned-fetch";
-import { callerKey, rateLimit } from "@/lib/rate-limit";
+import { callerIdentity, rateLimit } from "@/lib/rate-limit";
 import { SITE_URL } from "@/lib/site";
 
 const MAX_QUESTION_CHARS = 2000;
+const UNTRUSTED_CAPACITY = 60;
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -133,7 +134,12 @@ function sseEncode(event: string, data: unknown): Uint8Array {
 }
 
 export async function POST(req: Request) {
-  const limit = rateLimit(callerKey(req));
+  const identity = callerIdentity(req);
+  // Without a trusted proxy there is only one bucket, so give it headroom.
+  const limit = rateLimit(
+    identity.key,
+    identity.trusted ? {} : { capacity: UNTRUSTED_CAPACITY, refillPerSecond: UNTRUSTED_CAPACITY / 60 }
+  );
   if (!limit.allowed) {
     return NextResponse.json(
       {

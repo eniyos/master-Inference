@@ -81,16 +81,25 @@ export function rateLimit(
 /**
  * Identifies the caller from the forwarding chain.
  *
- * The leftmost `X-Forwarded-For` entry is client-controlled, so identity comes
- * from the hop nearest this server: the rightmost entry, which only the
- * closest proxy can append. Set AI_TRUSTED_PROXY_HOPS to the number of proxies
- * in front of the app to read further left, or to 0 when requests reach the
- * server directly and headers cannot be trusted at all.
+ * Forwarding headers are only believable when a proxy wrote them, so the
+ * default trusts none: every caller shares one bucket until
+ * AI_TRUSTED_PROXY_HOPS names the number of proxies in front of the app. With
+ * proxies configured, identity comes from that many hops in from the right,
+ * the entries a client cannot forge.
  */
+export function callerIdentity(req: Request): { key: string; trusted: boolean } {
+  const configured = Number(process.env.AI_TRUSTED_PROXY_HOPS ?? "0");
+  const hops = Number.isFinite(configured) && configured >= 0 ? Math.floor(configured) : 0;
+  if (hops === 0) return { key: "direct", trusted: false };
+  const key = forwardedKey(req, hops);
+  return { key, trusted: key !== "unknown" };
+}
+
 export function callerKey(req: Request): string {
-  const configured = Number(process.env.AI_TRUSTED_PROXY_HOPS ?? "1");
-  const hops = Number.isFinite(configured) && configured >= 0 ? Math.floor(configured) : 1;
-  if (hops === 0) return "direct";
+  return callerIdentity(req).key;
+}
+
+function forwardedKey(req: Request, hops: number): string {
 
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {

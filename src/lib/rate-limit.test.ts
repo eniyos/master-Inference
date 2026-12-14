@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  callerIdentity,
   callerKey,
   rateLimit,
   rateLimitLimits,
@@ -52,11 +53,21 @@ describe("callerKey", () => {
     else process.env.AI_TRUSTED_PROXY_HOPS = originalHops;
   });
 
-  it("ignores a client-forged leftmost hop", () => {
+  it("trusts no forwarding header by default", () => {
+    const req = new Request("http://localhost/api/ask", {
+      headers: { "x-forwarded-for": "203.0.113.9" },
+    });
+    expect(callerKey(req)).toBe("direct");
+    expect(callerIdentity(req).trusted).toBe(false);
+  });
+
+  it("ignores a client-forged leftmost hop once a proxy is declared", () => {
+    process.env.AI_TRUSTED_PROXY_HOPS = "1";
     const req = new Request("http://localhost/api/ask", {
       headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
     });
     expect(callerKey(req)).toBe("10.0.0.1");
+    expect(callerIdentity(req).trusted).toBe(true);
   });
 
   it("reads further left when the proxy depth says so", () => {
@@ -76,6 +87,7 @@ describe("callerKey", () => {
   });
 
   it("falls back to other headers, then to unknown", () => {
+    process.env.AI_TRUSTED_PROXY_HOPS = "1";
     expect(
       callerKey(new Request("http://localhost", { headers: { "x-real-ip": "198.51.100.4" } }))
     ).toBe("198.51.100.4");
