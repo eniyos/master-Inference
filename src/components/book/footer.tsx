@@ -145,7 +145,11 @@ function Reveal({
       aria-label={ariaLabel}
       initial={reduced ? false : STEADY}
       animate={reduced || shown ? RISEN : STEADY}
-      transition={{ duration: 0.7, ease: EASE_OUT, delay: reduced ? 0 : delay }}
+      transition={{
+        duration: reduced ? 0 : 0.7,
+        ease: EASE_OUT,
+        delay: reduced ? 0 : delay,
+      }}
       className={className}
     >
       {children}
@@ -192,7 +196,7 @@ function WordmarkLetter({
       initial={reduced ? false : { y: "135%" }}
       animate={{ y: shown || reduced ? "0%" : "135%" }}
       transition={{
-        duration: 0.9,
+        duration: reduced ? 0 : 0.9,
         ease: EASE_OUT,
         delay: reduced ? 0 : 0.05 + index * 0.024,
       }}
