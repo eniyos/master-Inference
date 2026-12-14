@@ -1,0 +1,324 @@
+import { NextResponse } from "next/server";
+import {
+  AI_PROVIDER_PRESETS,
+  type AskClientConfig,
+  type ResolvedBackend,
+  buildChatCompletionsUrl,
+  resolveServerEnvBackend,
+  validateEndpointUrl,
+} from "@/lib/ai-providers";
+import { retrieveBookContext } from "@/lib/ask-context";
+
+interface HistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface AskRequestBody {
+  question?: string;
+  pathname?: string;
+  history?: HistoryTurn[];
+  stream?: boolean;
+  config?: Partial<AskClientConfig>;
+}
+
+function resolveEffectiveBackend(
+  clientConfig?: Partial<AskClientConfig>
+): { backend: ResolvedBackend; error?: string } {
+  const providerId = clientConfig?.provider ?? "auto";
+  if (!clientConfig || providerId === "auto") {
+    return { backend: resolveServerEnvBackend() };
+  }
+
+  const preset = AI_PROVIDER_PRESETS.find((p) => p.id === providerId);
+  const rawBaseUrl = (clientConfig.baseUrl ?? preset?.baseUrl ?? "").trim();
+  const validBaseUrl = validateEndpointUrl(rawBaseUrl);
+
+  if (!validBaseUrl) {
+    return {
+      backend: resolveServerEnvBackend(),
+      error: "Invalid endpoint URL. Expected an http:// or https:// base URL.",
+    };
+  }
+
+  const model =
+    (clientConfig.model ?? "").trim() ||
+    preset?.defaultModel ||
+    "Qwen/Qwen2.5-7B-Instruct";
+  const apiKey = (clientConfig.apiKey ?? "").trim() || undefined;
+
+  return {
+    backend: {
+      kind: "openai-compatible",
+      providerLabel: preset?.label ?? "OpenAI-compatible",
+      baseUrl: validBaseUrl,
+      model,
+      apiKey,
+    },
+  };
+}
+
+function buildMessages(
+  systemPrompt: string,
+  history: HistoryTurn[],
+  question: string
+) {
+  const safeHistory = history
+    .filter(
+      (h) =>
+        (h.role === "user" || h.role === "assistant") &&
+        typeof h.content === "string" &&
+        h.content.trim().length > 0
+    )
+    .slice(-8)
+    .map((h) => ({ role: h.role, content: h.content.slice(0, 4000) }));
+
+  return [
+    { role: "system" as const, content: systemPrompt },
+    ...safeHistory,
+    { role: "user" as const, content: question },
+  ];
+}
+
+async function callUpstreamChat(
+  backend: ResolvedBackend,
+  messages: Array<{ role: string; content: string }>,
+  stream: boolean,
+  signal: AbortSignal
+) {
+  const endpoint = buildChatCompletionsUrl(backend.baseUrl ?? "");
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (backend.apiKey) {
+    headers.Authorization = `Bearer ${backend.apiKey}`;
+  }
+  if (endpoint.includes("openrouter.ai")) {
+    headers["HTTP-Referer"] = "https://master-inference.com";
+    headers["X-Title"] = "Master Inference";
+  }
+
+  return fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: backend.model,
+      messages,
+      temperature: 0.3,
+      max_tokens: 900,
+      stream,
+    }),
+    signal,
+  });
+}
+
+function sseEncode(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(
+    `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+  );
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as AskRequestBody;
+  const question = (body.question ?? "").trim();
+
+  if (!question) {
+    return NextResponse.json(
+      { answer: "Ask any question about inference engineering or the book chapters." },
+      { status: 400 }
+    );
+  }
+
+  const wantsStream =
+    body.stream === true ||
+    req.headers.get("accept")?.includes("text/event-stream") === true;
+
+  const { reads, systemPrompt, fallbackAnswer } = retrieveBookContext(
+    question,
+    body.pathname
+  );
+
+  const { backend, error: configError } = resolveEffectiveBackend(body.config);
+  if (configError) {
+    return NextResponse.json({ error: configError, answer: configError }, { status: 400 });
+  }
+
+  const chatMessages = buildMessages(systemPrompt, body.history ?? [], question);
+
+  // Non-streaming JSON mode (REST API / OpenAPI callers)
+  if (!wantsStream) {
+    if (backend.kind === "openai-compatible") {
+      try {
+        const upstream = await callUpstreamChat(
+          backend,
+          chatMessages,
+          false,
+          req.signal
+        );
+        if (upstream.ok) {
+          const json = (await upstream.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const content = json.choices?.[0]?.message?.content?.trim();
+          if (content) {
+            return NextResponse.json({
+              answer: content,
+              reads,
+              provider: backend.providerLabel,
+              model: backend.model,
+            });
+          }
+        }
+      } catch {
+        // Fall through to RAG when env-configured server is unreachable
+      }
+    }
+
+    return NextResponse.json({
+      answer: fallbackAnswer,
+      reads,
+      provider: "Guide RAG",
+      model: "master-inference-index",
+    });
+  }
+
+  // Streaming SSE mode (AskAiDrawer UI)
+  const explicitOverride =
+    body.config?.provider !== undefined && body.config.provider !== "auto";
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let currentProvider = backend.providerLabel;
+      let currentModel = backend.model;
+
+      const emitFallback = async () => {
+        currentProvider = "Guide RAG";
+        currentModel = "master-inference-index";
+        controller.enqueue(
+          sseEncode("reads", {
+            reads,
+            provider: currentProvider,
+            model: currentModel,
+          })
+        );
+        // Smooth token-sized chunks so the drawer streams naturally even offline
+        const tokens = fallbackAnswer.match(/\S+\s*/g) ?? [fallbackAnswer];
+        for (const tok of tokens) {
+          if (req.signal.aborted) break;
+          controller.enqueue(sseEncode("delta", { text: tok }));
+          await new Promise((r) => setTimeout(r, 12));
+        }
+        controller.enqueue(sseEncode("done", {}));
+        controller.close();
+      };
+
+      if (backend.kind !== "openai-compatible") {
+        await emitFallback();
+        return;
+      }
+
+      try {
+        const upstream = await callUpstreamChat(
+          backend,
+          chatMessages,
+          true,
+          req.signal
+        );
+
+        if (!upstream.ok || !upstream.body) {
+          const errText = await upstream.text().catch(() => "");
+          if (explicitOverride) {
+            controller.enqueue(
+              sseEncode("error", {
+                message: `Upstream API (${backend.providerLabel}) returned ${upstream.status}${
+                  errText ? `: ${errText.slice(0, 180)}` : ""
+                }`,
+              })
+            );
+            controller.close();
+            return;
+          }
+          await emitFallback();
+          return;
+        }
+
+        controller.enqueue(
+          sseEncode("reads", {
+            reads,
+            provider: currentProvider,
+            model: currentModel,
+          })
+        );
+
+        const reader = upstream.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let emittedAny = false;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload) as {
+                choices?: Array<{
+                  delta?: { content?: string };
+                  message?: { content?: string };
+                }>;
+              };
+              const delta =
+                parsed.choices?.[0]?.delta?.content ??
+                parsed.choices?.[0]?.message?.content;
+              if (delta) {
+                emittedAny = true;
+                controller.enqueue(sseEncode("delta", { text: delta }));
+              }
+            } catch {
+              // Ignore malformed partial JSON frames
+            }
+          }
+        }
+
+        if (!emittedAny) {
+          await emitFallback();
+          return;
+        }
+
+        controller.enqueue(sseEncode("done", {}));
+        controller.close();
+      } catch (err) {
+        if ((err as Error).name === "AbortError") {
+          controller.close();
+          return;
+        }
+        if (explicitOverride) {
+          controller.enqueue(
+            sseEncode("error", {
+              message: `Could not reach ${backend.baseUrl} (${backend.providerLabel}). Check that the server is running and CORS/keys are configured.`,
+            })
+          );
+          controller.close();
+          return;
+        }
+        await emitFallback();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
