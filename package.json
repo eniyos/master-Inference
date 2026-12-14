@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "export:footer": "bash scripts/export-footer-images.sh",
     "test": "vitest run"
   },
   "dependencies": {

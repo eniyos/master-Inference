@@ -27,7 +27,6 @@ npm run dev          # http://localhost:3000
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint (`eslint.config.mjs`, Next core-web-vitals + TypeScript) |
 | `npx tsc --noEmit` | Typecheck only |
-| `npm run export:footer` | Re-export the panorama footer art from its source images |
 
 ## Ask AI
 
