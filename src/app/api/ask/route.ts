@@ -8,6 +8,7 @@ import {
   validateEndpointUrl,
 } from "@/lib/ai-providers";
 import { retrieveBookContext } from "@/lib/ask-context";
+import { assertSafeEndpoint } from "@/lib/endpoint-guard";
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -101,6 +102,7 @@ async function callUpstreamChat(
   return fetch(endpoint, {
     method: "POST",
     headers,
+    redirect: "manual",
     body: JSON.stringify({
       model: backend.model,
       messages,
@@ -141,6 +143,24 @@ export async function POST(req: Request) {
   const { backend, error: configError } = resolveEffectiveBackend(body.config);
   if (configError) {
     return NextResponse.json({ error: configError, answer: configError }, { status: 400 });
+  }
+
+  const clientPickedBackend =
+    body.config !== undefined && body.config.provider !== undefined &&
+    body.config.provider !== "auto";
+  if (clientPickedBackend && backend.kind === "openai-compatible") {
+    const safeUrl = await assertSafeEndpoint(backend.baseUrl ?? "");
+    if (!safeUrl) {
+      return NextResponse.json(
+        {
+          error:
+            "That endpoint is not reachable from this server. Use a public http(s) URL, or set AI_ALLOW_LOCAL_HOSTS when self-hosting a local model server.",
+          answer:
+            "That endpoint is not reachable from this server. Use a public http(s) URL, or set AI_ALLOW_LOCAL_HOSTS when self-hosting a local model server.",
+        },
+        { status: 400 }
+      );
+    }
   }
 
   const chatMessages = buildMessages(systemPrompt, body.history ?? [], question);
