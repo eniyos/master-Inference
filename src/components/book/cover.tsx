@@ -1,6 +1,6 @@
 export function Cover() {
   return (
-    <div className="mx-auto w-full max-w-[15rem]">
+    <div className="relative mx-auto aspect-[2/3] w-full max-w-[15rem] overflow-hidden rounded-md shadow-lg ring-1 ring-foreground/15">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/assets/cover-jacket.webp"
@@ -8,7 +8,7 @@ export function Cover() {
         width={900}
         height={1350}
         draggable={false}
-        className="block w-full select-none"
+        className="absolute inset-0 size-full object-cover select-none"
       />
     </div>
   );
