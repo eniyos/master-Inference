@@ -298,6 +298,60 @@ function AssistantRichText({ text }: { text: string }) {
   );
 }
 
+let cachedConfigRaw: string | null = null;
+let cachedConfigVal: AskClientConfig = DEFAULT_ASK_CONFIG;
+const askConfigListeners = new Set<() => void>();
+
+function getAskConfigSnapshot(): AskClientConfig {
+  if (typeof window === "undefined") return DEFAULT_ASK_CONFIG;
+  try {
+    const raw = window.localStorage.getItem(ASK_CONFIG_KEY);
+    if (raw === cachedConfigRaw) return cachedConfigVal;
+    cachedConfigRaw = raw;
+    if (!raw) {
+      cachedConfigVal = DEFAULT_ASK_CONFIG;
+    } else {
+      cachedConfigVal = {
+        ...DEFAULT_ASK_CONFIG,
+        ...(JSON.parse(raw) as Partial<AskClientConfig>),
+      };
+    }
+    return cachedConfigVal;
+  } catch {
+    return DEFAULT_ASK_CONFIG;
+  }
+}
+
+function subscribeAskConfig(cb: () => void): () => void {
+  askConfigListeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === ASK_CONFIG_KEY) cb();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    askConfigListeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function saveAskConfig(next: AskClientConfig): void {
+  try {
+    if (next.provider === "auto") {
+      window.localStorage.removeItem(ASK_CONFIG_KEY);
+      cachedConfigRaw = null;
+      cachedConfigVal = DEFAULT_ASK_CONFIG;
+    } else {
+      const serialized = JSON.stringify(next);
+      window.localStorage.setItem(ASK_CONFIG_KEY, serialized);
+      cachedConfigRaw = serialized;
+      cachedConfigVal = next;
+    }
+  } catch {
+    // Ignore storage write failure
+  }
+  askConfigListeners.forEach((cb) => cb());
+}
+
 function ProviderSettingsPanel({
   config,
   onSave,
@@ -308,10 +362,6 @@ function ProviderSettingsPanel({
   onClose: () => void;
 }) {
   const [draft, setDraft] = React.useState<AskClientConfig>(config);
-
-  React.useEffect(() => {
-    setDraft(config);
-  }, [config]);
 
   const activePreset =
     AI_PROVIDER_PRESETS.find((p) => p.id === draft.provider) ??
@@ -454,37 +504,17 @@ function AskAiDrawer() {
   const [lastQuery, setLastQuery] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
-  const [config, setConfig] =
-    React.useState<AskClientConfig>(DEFAULT_ASK_CONFIG);
+  const config = React.useSyncExternalStore(
+    subscribeAskConfig,
+    getAskConfigSnapshot,
+    () => DEFAULT_ASK_CONFIG
+  );
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
-
-  React.useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(ASK_CONFIG_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<AskClientConfig>;
-        setConfig({ ...DEFAULT_ASK_CONFIG, ...parsed });
-      }
-    } catch {
-      // Ignore storage read failure
-    }
-  }, []);
-
-  if (!ctx) return null;
-  const { open, setOpen } = ctx;
+  const msgSeqRef = React.useRef(0);
 
   const persistConfig = (next: AskClientConfig) => {
-    setConfig(next);
-    try {
-      if (next.provider === "auto") {
-        window.localStorage.removeItem(ASK_CONFIG_KEY);
-      } else {
-        window.localStorage.setItem(ASK_CONFIG_KEY, JSON.stringify(next));
-      }
-    } catch {
-      // Ignore storage write failure
-    }
+    saveAskConfig(next);
   };
 
   const scrollBottom = () => {
@@ -509,12 +539,14 @@ function AskAiDrawer() {
       content: m.text,
     }));
 
+    msgSeqRef.current += 1;
+    const seq = msgSeqRef.current;
     const userMsg: AskAiMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${seq}`,
       role: "user",
       text: q,
     };
-    const assistantId = `a-${Date.now()}`;
+    const assistantId = `a-${seq}`;
     setMessages((prev) => [...prev, userMsg]);
     setBusy(true);
     scrollBottom();
@@ -670,6 +702,9 @@ function AskAiDrawer() {
           : `${lastAssistant.provider} · ${lastAssistant.model ?? ""}`
         : "Guide RAG · Open-source API";
 
+  if (!ctx) return null;
+  const { open, setOpen } = ctx;
+
   return (
     <aside
       aria-hidden={!open}
@@ -740,6 +775,7 @@ function AskAiDrawer() {
 
         {settingsOpen ? (
           <ProviderSettingsPanel
+            key={`${config.provider}:${config.baseUrl}:${config.model}`}
             config={config}
             onSave={persistConfig}
             onClose={() => setSettingsOpen(false)}

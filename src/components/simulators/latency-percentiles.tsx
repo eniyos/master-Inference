@@ -74,15 +74,12 @@ export function LatencyPercentiles() {
   const seqRef = React.useRef(0);
   const seenRef = React.useRef(new Set<number>());
 
-  const key = `${median}-${tailWeight}`;
-  const [prevKey, setPrevKey] = React.useState(key);
-  if (prevKey !== key) {
-    setPrevKey(key);
+  const resetDistribution = React.useCallback(() => {
     for (const d of drops) seenRef.current.add(d.id);
     setCounts({ p90: 0, p99: 0, total: 0 });
     setDrops([]);
     setFlashes({});
-  }
+  }, [drops]);
 
   useStageInterval(active, 110, () => {
     let r = Math.random() * dist.total;
@@ -327,7 +324,12 @@ export function LatencyPercentiles() {
         <ElasticSlider
           label="Typical response"
           value={median}
-          onValueChange={setMedian}
+          onValueChange={(next) => {
+            if (next !== median) {
+              setMedian(next);
+              resetDistribution();
+            }
+          }}
           min={80}
           max={800}
           step={10}
@@ -337,7 +339,12 @@ export function LatencyPercentiles() {
           <ElasticSlider
             label="Tail weight"
             value={tailWeight}
-            onValueChange={setTailWeight}
+            onValueChange={(next) => {
+              if (next !== tailWeight) {
+                setTailWeight(next);
+                resetDistribution();
+              }
+            }}
             min={0.05}
             max={0.85}
             step={0.05}

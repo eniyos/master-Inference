@@ -103,8 +103,8 @@ export const PRODUCTION_SECTIONS: Record<string, () => React.ReactNode> = {
         </h2>
         <p>
           A <Term definition={defineTerm("Cold start")}>cold start</Term> is
-          every sequential step between "scaler decides to add 1 replica" and
-          "first user token emitted": node VM boot, container image pull,
+          every sequential step between &ldquo;scaler decides to add 1 replica&rdquo; and
+          &ldquo;first user token emitted&rdquo;: node VM boot, container image pull,
           checkpoint weight download, CPU-to-GPU weight load, KV pool
           allocation, and CUDA graph capture. Even a 45-second cold start breaks
           online traffic if scale-up lags demand; fast warm NVMe weights,

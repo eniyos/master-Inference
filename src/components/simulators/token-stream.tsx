@@ -55,7 +55,7 @@ export function TokenStream() {
     "idle" | "prefill" | "decode" | "done"
   >("idle");
   const [emitted, setEmitted] = React.useState(0);
-  const [startedOnView, setStartedOnView] = React.useState(false);
+  const startedOnViewRef = React.useRef(false);
 
   const reduced = useReducedMotion();
   const stageRef = React.useRef<HTMLDivElement>(null);
@@ -73,11 +73,11 @@ export function TokenStream() {
   );
 
   React.useEffect(() => {
-    if (inView && !startedOnView) {
-      setStartedOnView(true);
-      triggerRun();
-    }
-  }, [inView, startedOnView, triggerRun]);
+    if (!inView || startedOnViewRef.current) return;
+    startedOnViewRef.current = true;
+    const id = requestAnimationFrame(() => triggerRun());
+    return () => cancelAnimationFrame(id);
+  }, [inView, triggerRun]);
 
   React.useEffect(() => {
     if (!run) return;
@@ -85,13 +85,13 @@ export function TokenStream() {
     const totalMs = run.ttft + TOKEN_COUNT * perTokenMs;
     if (reduced) {
       elapsed.jump(totalMs);
-      setPhase("done");
-      setEmitted(TOKEN_COUNT);
-      return;
+      const id = requestAnimationFrame(() => {
+        setPhase("done");
+        setEmitted(TOKEN_COUNT);
+      });
+      return () => cancelAnimationFrame(id);
     }
     elapsed.jump(0);
-    setPhase("prefill");
-    setEmitted(0);
 
     const onFrame = ({ delta }: { delta: number }) => {
       const next = Math.min(totalMs, elapsed.get() + Math.min(delta, 64));

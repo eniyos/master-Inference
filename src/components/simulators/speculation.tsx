@@ -122,13 +122,13 @@ export function Speculation() {
     let acc = 0;
     while (acc < draftLen && Math.random() < acceptance) acc += 1;
     idRef.current += 1;
+    setAnimState({ drafted: 0, stage: 0 });
     setCycle({ id: idRef.current, accepted: acc });
   });
 
   const cycleId = cycle?.id;
   React.useEffect(() => {
     if (cycleId === undefined) return;
-    setAnimState({ drafted: 0, stage: 0 });
     const t = cycleTimings(draftLen, draftCost);
     const timers = [
       ...Array.from({ length: draftLen }, (_, idx) =>

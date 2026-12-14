@@ -246,7 +246,9 @@ export function useStageInterval(
   callback: () => void
 ) {
   const ref = React.useRef(callback);
-  ref.current = callback;
+  React.useEffect(() => {
+    ref.current = callback;
+  });
 
   React.useEffect(() => {
     if (!active) return;

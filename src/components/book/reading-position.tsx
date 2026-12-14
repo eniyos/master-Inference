@@ -42,7 +42,6 @@ function useScrollSpy(ids: string[]) {
   React.useEffect(() => () => clearTimeout(timerRef.current), []);
 
   React.useEffect(() => {
-    setActive(ids[0]);
     if (ids.length === 0) return;
     const elements = ids
       .map((id) => document.getElementById(id))
@@ -93,7 +92,8 @@ function useScrollSpy(ids: string[]) {
     };
   }, [ids]);
 
-  return { active, pin };
+  const resolvedActive = active && ids.includes(active) ? active : ids[0];
+  return { active: resolvedActive, pin };
 }
 
 export function ReadingPositionProvider({

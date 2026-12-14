@@ -465,7 +465,9 @@ export default function RidgelineDitherFooter({
   const layers = Math.max(2, Math.min(9, Math.round(ridges)))
 
   const opts = React.useRef({ mist, drift, radius, interactive, altimeter })
-  opts.current = { mist, drift, radius, interactive, altimeter }
+  React.useEffect(() => {
+    opts.current = { mist, drift, radius, interactive, altimeter }
+  }, [mist, drift, radius, interactive, altimeter])
   const key = [seed, layers, pixel, tones.join(",")].join("|")
 
   // "auto" follows a .dark class on the page, the way 21st and shadcn theme.

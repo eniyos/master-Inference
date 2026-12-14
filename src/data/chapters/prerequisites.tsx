@@ -71,7 +71,7 @@ export const PREREQUISITES_SECTIONS: Record<string, () => React.ReactNode> = {
           <Term definition={defineTerm("AI-native application")}>
             AI-native application
           </Term>
-          , the model is not an optional "summarize" button tucked into a sidebar—it
+          , the model is not an optional &ldquo;summarize&rdquo; button tucked into a sidebar—it
           is the core execution loop of the product. Multi-turn coding agents,
           real-time voice companions, and live copilots often chain 5–20 serial
           model calls, tool executions, and retrieval steps per user turn.
@@ -210,7 +210,7 @@ export const PREREQUISITES_SECTIONS: Record<string, () => React.ReactNode> = {
   "latency-throughput": () => (
     <>
       <p>
-        Saying a model "feels slow" hides which part of execution actually
+        Saying a model &ldquo;feels slow&rdquo; hides which part of execution actually
         stalled. Inference engineering replaces vague impressions with
         phase-specific metrics and tail distributions measured from the client’s
         perspective.

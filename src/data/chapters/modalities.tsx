@@ -1,5 +1,4 @@
 import * as React from "react";
-import { BodyLink } from "@/components/book/body-link";
 import { Term } from "@/components/book/term";
 import { DiffusionSteps } from "@/components/simulators/diffusion-steps";
 import { VoicePipeline } from "@/components/simulators/voice-pipeline";
@@ -159,7 +158,7 @@ export const MODALITIES_SECTIONS: Record<string, () => React.ReactNode> = {
         </h2>
         <p>
           <Term definition={defineTerm("Diarization")}>Diarization</Term> solves
-          "who spoke when" by segmenting speaker turns, extracting speaker
+          &ldquo;who spoke when&rdquo; by segmenting speaker turns, extracting speaker
           identity embeddings (`pyannote` / ECAPA-TDNN), and clustering speakers
           globally across the whole recording—meaning final speaker IDs cannot
           stabilize fully until the entire stream finishes, though windowed

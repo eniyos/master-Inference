@@ -174,14 +174,15 @@ export function ColdStart() {
     [0, 1, 1, 0]
   );
 
-  let startAcc = 0;
-  let baseAcc = 0;
-  const timeline = stages.map((s) => {
-    const item = { ...s, start: startAcc, baseStart: baseAcc };
-    startAcc += s.seconds;
-    baseAcc += s.base;
-    return item;
-  });
+  const timeline = stages.reduce<
+    Array<(typeof stages)[number] & { start: number; baseStart: number }>
+  >((acc, s) => {
+    const prev = acc[acc.length - 1];
+    const start = prev ? prev.start + prev.seconds : 0;
+    const baseStart = prev ? prev.baseStart + prev.base : 0;
+    acc.push({ ...s, start, baseStart });
+    return acc;
+  }, []);
 
   return (
     <Figure

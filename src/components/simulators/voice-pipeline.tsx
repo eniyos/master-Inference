@@ -166,12 +166,13 @@ export function VoicePipeline() {
   const meta = STATUS_META[verdict];
   const scaleMax = Math.max(totalMs, 1200);
 
-  let cursorAcc = 0;
-  const segments = STAGES.map((s) => {
-    const seg = { ...s, start: cursorAcc, end: cursorAcc + values[s.id] };
-    cursorAcc = seg.end;
-    return seg;
-  });
+  const segments = STAGES.reduce<
+    Array<(typeof STAGES)[number] & { start: number; end: number }>
+  >((acc, s) => {
+    const start = acc.length ? acc[acc.length - 1].end : 0;
+    acc.push({ ...s, start, end: start + values[s.id] });
+    return acc;
+  }, []);
 
   const simMs = useTransform(clock, (sec) =>
     active ? wrapTime(sec - timing.origin, cycleSecs) : totalMs + 100
