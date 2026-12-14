@@ -21,7 +21,7 @@ import {
 } from "@/lib/curriculum";
 import { SITE_AUTHOR, SOURCE_BOOK } from "@/lib/site";
 
-const LEDE = "mt-4 max-w-[38rem] font-serif text-[1.125rem] leading-[1.68] tracking-[-0.008em] text-foreground/85 text-pretty";
+const LEDE = "lede mt-4 max-w-[38rem] text-pretty";
 
 export default function HomePage() {
   return (
@@ -32,13 +32,8 @@ export default function HomePage() {
         </SiteHeader>
 
         <main className="mx-auto max-w-5xl px-5 pt-12 pb-14 sm:pt-16">
-          <h1 className="sr-only">
-            Master Inference: an interactive guide to serving generative models
-            in production
-          </h1>
-
           <div className="grid gap-12 md:grid-cols-[14.5rem_minmax(0,1fr)] md:gap-16">
-            <div className="md:sticky md:top-[calc(4rem+1.5rem)] md:self-start">
+            <div className="order-2 md:order-1 md:sticky md:top-[calc(4rem+1.5rem)] md:self-start">
               <Cover />
               <div className="mt-7 flex flex-col gap-2">
                 <ContinueReading />
@@ -61,45 +56,41 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="min-w-0 page-settle">
-              <section>
-                <h2 className="font-serif text-[1.5rem] font-medium tracking-[-0.02em]">
-                  Everything after training
-                </h2>
-                <div className="flex flex-col gap-4">
-                  <p className={LEDE}>
-                    Training teaches a model what it knows. Inference is
-                    everything that happens afterward, every time somebody uses
-                    it, and it is where the bill actually lands. Serving a
-                    generative model well means working across a strange range
-                    of the stack: attention kernels at one end, GPU procurement
-                    across three clouds at the other.
-                  </p>
-                  <p className={LEDE}>
-                    This is an interactive companion to{" "}
-                    <em className="font-serif">{SOURCE_BOOK.title}</em> by{" "}
-                    {SOURCE_BOOK.author}. It follows the book’s structure and
-                    covers the same ground. I’m{" "}
-                    <a
-                      href={SITE_AUTHOR.xUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="decoration-signal/40 hover:text-signal text-foreground underline underline-offset-4 transition-colors"
-                    >
-                      {SITE_AUTHOR.name}
-                    </a>
-                    , and I built <em className="font-serif">Master Inference</em>
-                    : I rewrote the explanations and built simulators for the
-                    parts you grasp faster by turning a dial than by reading a
-                    paragraph.
-                  </p>
-                </div>
-              </section>
+            <div className="order-1 min-w-0 md:order-2 page-settle">
+              <header className="max-w-[34rem]">
+              <p className="eyebrow text-muted-foreground">
+                An interactive guide to inference engineering
+              </p>
+              <h1 className="display-title mt-4">Everything after training</h1>
+              <p className={LEDE}>
+                Training teaches a model what it knows. Inference is everything
+                that happens afterward, every time somebody uses it, and it is
+                where the bill actually lands. Serving a generative model well
+                means working across a strange range of the stack: attention
+                kernels at one end, GPU procurement across three clouds at the
+                other.
+              </p>
+              <p className={LEDE}>
+                This is an interactive companion to{" "}
+                <em className="font-serif">{SOURCE_BOOK.title}</em> by{" "}
+                {SOURCE_BOOK.author}. It follows the book’s structure and covers
+                the same ground. I’m{" "}
+                <a
+                  href={SITE_AUTHOR.xUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="decoration-signal/40 hover:text-accent-text text-foreground underline underline-offset-4 transition-colors"
+                >
+                  {SITE_AUTHOR.name}
+                </a>
+                , and I built <em className="font-serif">Master Inference</em>: I
+                rewrote the explanations and built simulators for the parts you
+                grasp faster by turning a dial than by reading a paragraph.
+              </p>
+              </header>
 
               <section className="mt-12">
-                <h2 className="font-serif text-[1.5rem] font-medium tracking-[-0.02em]">
-                  Try one
-                </h2>
+                <h2 className="section-title">Try one</h2>
                 <p className={LEDE}>
                   This one is from chapter 1. Press run, then drag the sliders
                   to feel the difference between starting fast and finishing
@@ -108,11 +99,15 @@ export default function HomePage() {
                 <TokenStream />
               </section>
 
-              <section className="mt-14 flex flex-col">
-                <h2 className="sr-only">Chapters</h2>
-                <div className="border-hairline text-muted-foreground/60 flex items-baseline justify-between border-b pb-2.5">
-                  <span className="label-mono">Contents</span>
-                  <span className="num text-[0.6875rem]">
+              <section
+                className="mt-14 flex flex-col"
+                aria-labelledby="contents-heading"
+              >
+                <div className="border-hairline flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2.5">
+                  <h2 id="contents-heading" className="section-title">
+                    Contents
+                  </h2>
+                  <span className="num text-muted-foreground text-xs">
                     {CURRICULUM.reduce((n, c) => n + c.sections.length, 0)} sections
                   </span>
                 </div>
@@ -125,30 +120,28 @@ export default function HomePage() {
                       className="border-hairline border-b py-6"
                     >
                       <div className="flex items-baseline gap-2 sm:gap-3">
-                        <span className="num text-signal/80 w-4 shrink-0 text-[0.6875rem] tracking-[0.05em]">
+                        <span className="num text-accent-text w-4 shrink-0 text-[0.6875rem] tracking-[0.05em]">
                           {chapter.number ?? ""}
                         </span>
-                        <h3 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[1.3rem] leading-tight font-medium tracking-[-0.018em] text-pretty">
+                        <h3 className="entry-title flex min-w-0 flex-1 items-baseline gap-2 text-pretty">
                           <Link
                             href={chapterHref}
                             transitionTypes={["nav-forward"]}
-                            className="hover:text-signal transition-colors"
+                            className="group/entry inline-flex items-baseline gap-2 hover:text-accent-text transition-colors"
                           >
-                            {chapter.title}
+                            <span>{chapter.title}</span>
+                            <span
+                              aria-hidden="true"
+                              className="text-muted-foreground/40 group-hover/entry:text-accent-text inline-flex size-[1.125rem] shrink-0 items-center justify-center self-center transition-colors"
+                            >
+                              <ArrowRightUpIcon className="size-3" />
+                            </span>
                           </Link>
                         </h3>
                         <span className="toc-leader hidden -translate-y-[0.1em] sm:block" />
-                        <span className="num text-muted-foreground/60 hidden shrink-0 text-[0.6875rem] whitespace-nowrap sm:block">
+                        <span className="num text-muted-foreground hidden shrink-0 text-[0.6875rem] whitespace-nowrap sm:block">
                           p. {chapter.pages[0]}–{chapter.pages[1]}
                         </span>
-                        <Link
-                          href={chapterHref}
-                          aria-label={`Open ${chapter.title}`}
-                          transitionTypes={["nav-forward"]}
-                          className="text-muted-foreground/40 hover:text-signal ml-1 inline-flex size-[1.125rem] shrink-0 items-center justify-center self-center transition-colors"
-                        >
-                          <ArrowRightUpIcon className="size-3" />
-                        </Link>
                       </div>
 
                       {chapter.sections.length > 0 ? (
@@ -164,10 +157,10 @@ export default function HomePage() {
                                   transitionTypes={["nav-forward"]}
                                   className="group flex items-baseline gap-2 text-[0.9375rem]"
                                 >
-                                  <span className="num text-muted-foreground/45 w-7 shrink-0 text-[0.6875rem]">
+                                  <span className="num text-muted-foreground w-7 shrink-0 text-[0.6875rem]">
                                     {section.number}
                                   </span>
-                                  <span className="text-foreground/80 group-hover:text-signal min-w-0 transition-colors">
+                                  <span className="text-foreground/80 group-hover:text-accent-text min-w-0 transition-colors">
                                     {section.title}
                                   </span>
                                 </Link>

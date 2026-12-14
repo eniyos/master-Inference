@@ -20,6 +20,7 @@ function createRemixIcon(path: string | React.ReactNode) {
         width={size}
         height={size}
         fill={color}
+        aria-hidden="true"
         {...props}
         className={cn("remixicon", className)}
       >
