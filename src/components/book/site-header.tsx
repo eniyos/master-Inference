@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
 
 export function AuthorHeaderLink() {
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-3 sm:gap-4">
       <a
         href={SITE_AUTHOR.xUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium transition-colors"
+        className="text-muted-foreground hover:text-foreground -my-3 flex items-center gap-1.5 py-3 text-[0.8125rem] font-medium transition-colors sm:text-sm"
       >
         {SITE_AUTHOR.handle}
         <ArrowRightUpIcon className="size-3.5" />
@@ -24,7 +24,7 @@ export function AuthorHeaderLink() {
         href={SOURCE_BOOK.url}
         target="_blank"
         rel="noreferrer"
-        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium transition-colors"
+        className="text-muted-foreground hover:text-foreground -my-3 flex items-center gap-1.5 py-3 text-[0.8125rem] font-medium transition-colors sm:text-sm"
       >
         The book
         <ArrowRightUpIcon className="size-3.5" />
@@ -64,7 +64,7 @@ export function SiteHeader({
     >
       <div
         className={cn(
-          "mx-auto flex max-w-[110rem] items-center gap-4 px-5 transition-[height] duration-300 ease-[var(--ease-out)] sm:px-6",
+          "mx-auto flex max-w-[110rem] items-center gap-3 px-4 transition-[height] duration-300 ease-[var(--ease-out)] sm:gap-4 sm:px-6",
           condensed ? "h-14" : "h-16"
         )}
       >
@@ -78,9 +78,9 @@ export function SiteHeader({
             href="/"
             aria-label="Master Inference home"
             transitionTypes={["nav-back"]}
-            className="hover:text-signal -mx-1 rounded-md px-1 py-1 transition-colors"
+            className="hover:text-signal -mx-1 -my-3 rounded-md px-1 py-3 transition-colors"
           >
-            <BrandLogo compact={!!center} />
+            <BrandLogo compact />
           </Link>
         </div>
         {center ? (

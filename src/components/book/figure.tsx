@@ -59,7 +59,7 @@ export function Figure({
       {label || caption ? (
         <figcaption className="text-muted-foreground mt-3.5 flex max-w-[68ch] gap-3 font-sans text-[0.8125rem] leading-[1.6] text-pretty max-sm:flex-col max-sm:gap-1">
           {id ? (
-            <span className="num text-signal/85 shrink-0 pt-[0.15em] text-[0.625rem] tracking-[0.08em] uppercase">
+            <span className="num text-accent-text shrink-0 pt-[0.15em] text-[0.625rem] tracking-[0.08em] uppercase">
               Figure {id}
             </span>
           ) : null}
@@ -72,7 +72,7 @@ export function Figure({
             ) : null}
             {caption}
             {provenance ? (
-              <span className="label-mono text-muted-foreground/80 mt-1.5 block">
+              <span className="label-mono mt-1.5 block">
                 {PROVENANCE_LABELS[provenance]}
               </span>
             ) : null}
@@ -108,7 +108,7 @@ export function Adjust({
     <>
       <Separator />
       <div className="bg-background/40 p-4 sm:p-5">
-        <div className="label-mono text-muted-foreground/70 mb-3 flex items-center gap-1.5">
+        <div className="label-mono mb-3 flex items-center gap-1.5">
           <EqualizerIcon className="size-3.5" aria-hidden="true" />
           Adjust
         </div>

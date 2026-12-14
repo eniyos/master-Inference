@@ -43,6 +43,7 @@
   --color-surface-foreground: var(--surface-foreground);
   --color-hairline: var(--hairline);
   --color-signal: var(--signal);
+  --color-accent-text: var(--accent-text);
   --color-warn: var(--warn);
   --color-cool: var(--cool);
   --color-rose: var(--rose);
@@ -66,7 +67,7 @@
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
   --muted: #f4f4f0;
-  --muted-foreground: #7c7c67;
+  --muted-foreground: #6b6b57;
   --accent: #c2410c;
   --accent-foreground: #fff7ed;
   --destructive: #e40014;
@@ -91,6 +92,7 @@
   --surface-foreground: #0c0c09;
   --hairline: #deded8;
   --signal: #ea580c;
+  --accent-text: #c2410c;
   --warn: #e18800;
   --cool: #3e8ec1;
   --rose: #dd5559;
@@ -109,7 +111,7 @@
     --secondary: lab(96.1634% 0.0993311 -0.364041);
     --secondary-foreground: lab(8.30603% 0.618205 -2.16572);
     --muted: lab(96.0988% -0.493258 1.82395);
-    --muted-foreground: lab(51.5272% -2.86695 11.5408);
+    --muted-foreground: lab(44.786% -2.78423 11.27611);
     --accent: lab(46.0155% 49.6301 53.9566);
     --accent-foreground: lab(97.5903% 0.9836 5.7473);
     --destructive: lab(48.4493% 77.4328 61.5452);
@@ -133,6 +135,7 @@
     --surface-foreground: lab(3.26204% -0.309289 1.13377);
     --hairline: lab(88.4681% -0.78243 2.92326);
     --signal: lab(56.5889% 53.8112 64.0611);
+    --accent-text: lab(46.0155% 49.6301 53.9566);
     --warn: lab(65.2377% 30.8273 75.1376);
     --cool: lab(55.8405% -12.6931 -34.5379);
     --rose: lab(55.3329% 54.1021 27.5676);
@@ -175,6 +178,7 @@
   --surface-foreground: #fbfbf9;
   --hairline: #ffffff1f;
   --signal: #ff6900;
+  --accent-text: #ff6900;
   --warn: #f2a036;
   --cool: #44a2d9;
   --rose: #f17070;
@@ -217,6 +221,7 @@
     --surface-foreground: lab(98.6338% -0.297457 1.09334);
     --hairline: lab(100% 0 0 / 0.12);
     --signal: lab(62.8185% 53.671 71.6009);
+    --accent-text: lab(62.8185% 53.671 71.6009);
     --warn: lab(72.9599% 25.5054 64.2839);
     --cool: lab(62.8642% -15.2969 -36.9283);
     --rose: lab(63.5705% 50.8105 25.3639);
@@ -283,6 +288,49 @@
     color: var(--muted-foreground);
     font-size: 0.8125rem;
     line-height: 1.3;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .display-title {
+    font-family: var(--font-serif);
+    font-size: 2.375rem;
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.68;
+    letter-spacing: -0.008em;
+    color: color-mix(in oklch, var(--foreground) 88%, transparent);
+    text-wrap: pretty;
+  }
+
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: 1.625rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .entry-title {
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
   }
 
   .num {
@@ -789,5 +837,11 @@ html {
   ::view-transition-new(*) {
     animation-duration: 1ms !important;
     animation-delay: 0s !important;
+  }
+}
+
+@media (min-width: 40rem) {
+  .display-title {
+    font-size: 3.25rem;
   }
 }

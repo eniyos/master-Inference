@@ -160,7 +160,7 @@ export function SoundToggle() {
       aria-pressed={enabled}
       aria-label={enabled ? "Mute UI sounds" : "Enable UI sounds"}
       title={enabled ? "Sounds on (M to mute)" : "Sounds muted (M to enable)"}
-      className="text-muted-foreground hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors"
+      className="text-muted-foreground hover:text-foreground -m-1.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors"
     >
       {enabled ? (
         <svg
