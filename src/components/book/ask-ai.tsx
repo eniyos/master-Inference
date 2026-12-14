@@ -810,7 +810,7 @@ function AskAiDrawer() {
               ))}
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-5" role="log" aria-live="polite" aria-label="Conversation">
               {messages.map((msg) =>
                 msg.role === "user" ? (
                   <div key={msg.id} className="flex justify-end">
