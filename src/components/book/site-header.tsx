@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils";
 
 export function AuthorHeaderLink() {
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-3 sm:gap-4">
       <a
         href={SITE_AUTHOR.xUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium transition-colors"
+        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-[0.8125rem] font-medium transition-colors sm:text-sm"
       >
         {SITE_AUTHOR.handle}
         <ArrowRightUpIcon className="size-3.5" />
@@ -23,7 +23,7 @@ export function AuthorHeaderLink() {
         href={SOURCE_BOOK.url}
         target="_blank"
         rel="noreferrer"
-        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium transition-colors"
+        className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-[0.8125rem] font-medium transition-colors sm:text-sm"
       >
         The book
         <ArrowRightUpIcon className="size-3.5" />
@@ -48,7 +48,7 @@ export function SiteHeader({
         className
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-4 px-5 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-3 px-4 sm:gap-4 sm:px-6">
         <div
           className={cn(
             "flex shrink-0 items-center",

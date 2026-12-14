@@ -45,7 +45,7 @@ export function BrandLogo({
       ) : null}
       <span
         className={cn(
-          "font-serif text-[1.1875rem] leading-none font-medium tracking-[-0.02em]",
+          "font-serif text-[1.0625rem] leading-none font-medium tracking-[-0.02em] sm:text-[1.1875rem]",
           compact && "hidden md:inline"
         )}
       >
