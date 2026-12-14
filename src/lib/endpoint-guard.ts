@@ -148,6 +148,10 @@ export function classifyAddress(address: string): AddressClass {
       g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && (g5 === 0xffff || g5 === 0);
     if (mapped) return classifyAddress(groupsToIpv4(g6, g7));
     if (g0 === 0x2002) return classifyAddress(groupsToIpv4(g1, g2));
+    // NAT64 well-known prefix 64:ff9b::/96 carries an IPv4 destination.
+    if (g0 === 0x0064 && g1 === 0xff9b && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {
+      return classifyAddress(groupsToIpv4(g6, g7));
+    }
     if (ipv6IsPrivate(bare)) return "private";
     void g4;
     return "public";

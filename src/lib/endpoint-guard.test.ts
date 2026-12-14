@@ -35,6 +35,8 @@ describe("isAddressSafe", () => {
       "0:0:0:0:0:ffff:127.0.0.1",
       "2002:7f00:1::1",
       "::127.0.0.1",
+      "64:ff9b::7f00:1",
+      "64:ff9b::a9fe:a9fe",
     ]) {
       expect(isAddressSafe(address), address).toBe(false);
     }
@@ -48,6 +50,7 @@ describe("isAddressSafe", () => {
       "::ffff:8.8.8.8",
       "::ffff:808:808",
       "2002:808:808::1",
+      "64:ff9b::808:808",
     ]) {
       expect(isAddressSafe(address), address).toBe(true);
     }
@@ -82,6 +85,7 @@ describe("assertSafeEndpoint", () => {
     expect(await assertSafeEndpoint("http://metadata.google.internal")).toBeNull();
     expect(await assertSafeEndpoint("http://[::ffff:a9fe:a9fe]/latest")).toBeNull();
     expect(await assertSafeEndpoint("http://[fd00:ec2::254]/latest")).toBeNull();
+    expect(await assertSafeEndpoint("http://[64:ff9b::a9fe:a9fe]/latest")).toBeNull();
   });
 
   it("separates metadata from ordinary private addresses", async () => {
