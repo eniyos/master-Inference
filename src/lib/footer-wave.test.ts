@@ -101,8 +101,8 @@ describe("stippleValue", () => {
 });
 
 describe("wave ink", () => {
-  it("is the single literal #FF711A", () => {
-    expect(toByteChannels(WAVE_INK)).toEqual([255, 113, 26]);
+  it("is the single literal #FF8033", () => {
+    expect(toByteChannels(WAVE_INK)).toEqual([255, 128, 51]);
   });
 
   it("keeps paper fallbacks per theme", () => {

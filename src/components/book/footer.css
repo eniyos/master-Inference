@@ -17,9 +17,9 @@
   gap: 14px;
   width: 100%;
   padding-top: 22px;
-  /* Text, then a clear gap, then the dither field. The gap lives here so the
-     canvas keeps its own clamp()ed height and nothing jumps when it is ready. */
-  padding-bottom: clamp(184px, 22vh, 216px);
+  /* Text, then a clear gap, then the aura. The gap lives here so the field
+     keeps its own clamp()ed height and nothing jumps when it is ready. */
+  padding-bottom: clamp(300px, 40vh, 380px);
   border-top: 1px solid var(--hairline);
   font-size: 13px;
   color: var(--muted-foreground);
@@ -94,7 +94,7 @@
   outline-offset: 3px;
 }
 
-/* ---------- Dithered wave banner: the footer's visual ---------- */
+/* ---------- Ambient dithered aura: the footer's visual ---------- */
 .site-foot {
   position: relative;
   z-index: 1;
@@ -105,15 +105,22 @@
   pointer-events: none;
 }
 
-.footer-wave-banner {
+.aura-backdrop {
   position: absolute;
-  bottom: 0;
   left: 0;
   right: 0;
-  height: clamp(200px, 30vh, 300px);
-  pointer-events: none;
+  height: calc(clamp(320px, 46vh, 430px) + 8px);
   overflow: hidden;
+  pointer-events: none;
   z-index: 0;
+}
+
+.aura-backdrop[data-mode="footer"] {
+  bottom: -8px;
+}
+
+.aura-backdrop[data-mode="header"] {
+  top: -8px;
 }
 
 .footer-wave-canvas {
@@ -121,31 +128,34 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 350ms ease;
+  transition: opacity 400ms ease;
 }
 
 .footer-wave-canvas.is-ready {
-  opacity: 0.95;
+  opacity: 0.52;
 }
 
-:root.dark .footer-wave-canvas.is-ready {
-  opacity: 1;
+.dark .footer-wave-canvas.is-ready {
+  opacity: 0.55;
 }
 
-.footer-wave-fade {
+/* Edge cleanup only: a short two-stop feather, never a veil over the dots. */
+.aura-feather {
   position: absolute;
-  inset: 0;
-  bottom: 28%;
-  /* Solid paper over the top band keeps faint dither from ever reaching the
-     footer text, then dissolves the crest into the page. */
-  background: linear-gradient(
-    to bottom,
-    var(--background) 0%,
-    var(--background) 38%,
-    color-mix(in srgb, var(--background) 90%, transparent) 62%,
-    transparent 100%
-  );
+  left: 0;
+  right: 0;
+  height: 22%;
   pointer-events: none;
+}
+
+.aura-backdrop[data-mode="footer"] .aura-feather {
+  top: 0;
+  background: linear-gradient(to bottom, var(--background) 0%, transparent 100%);
+}
+
+.aura-backdrop[data-mode="header"] .aura-feather {
+  bottom: 0;
+  background: linear-gradient(to top, var(--background) 0%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -158,7 +168,7 @@
   .dock-footer {
     gap: 16px;
     padding-top: 18px;
-    padding-bottom: clamp(162px, 22vh, 190px);
+    padding-bottom: clamp(260px, 40vh, 330px);
   }
 
   .dock-footer-top {
