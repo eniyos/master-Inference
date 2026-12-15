@@ -1,4 +1,5 @@
 import { SITE_AUTHOR, SITE_NAME } from "@/lib/site";
+import { FooterNav } from "./footer-nav";
 import { FooterWaveBanner } from "./footer-wave-banner";
 import "./footer.css";
 
@@ -7,32 +8,23 @@ export function Footer() {
     <footer className="book-footer w-full overflow-x-clip bg-background" id="connect">
       <FooterWaveBanner />
 
-      <div className="footer-foreground w-full px-5 sm:px-6">
-        <div className="dock-footer">
-          <div className="dock-footer-top">
-            <div className="dock-footer-left">
+      <div className="footer-foreground">
+        <div className="mx-auto w-full max-w-5xl px-5">
+          <div className="dock-footer">
+            <div className="dock-footer-top">
               <span className="dock-companion-title font-serif">
                 {SITE_NAME}
               </span>
-              <div className="dock-actions">
-                <a
-                  className="dock-link"
-                  href={SITE_AUTHOR.sponsorUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Sponsor
-                </a>
-                <a
-                  className="dock-link"
-                  href={SITE_AUTHOR.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Code
-                </a>
-              </div>
+              <FooterNav />
             </div>
+
+            <p className="dock-byline">
+              Built by{" "}
+              <a href={SITE_AUTHOR.websiteUrl} target="_blank" rel="noreferrer">
+                eniyos
+              </a>
+              . An independent companion site, not affiliated with Baseten
+            </p>
           </div>
         </div>
       </div>
