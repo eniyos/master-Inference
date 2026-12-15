@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRightUpIcon, PlayCircleFillIcon } from "@/components/icons";
 import { Swap } from "@/components/book/swap";
+import { useReadingTarget } from "@/components/book/reading-target";
 import { resolveChapterPath } from "@/lib/curriculum";
 
 export function HeroActionButton({
@@ -45,32 +46,17 @@ export function HeroActionButton({
 }
 
 const STORAGE_KEY = "li:last-read";
-const subscribeEmpty = () => () => {};
-
-function getStoredPath() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
 
 export function ContinueReading() {
-  const lastRead = React.useSyncExternalStore(
-    subscribeEmpty,
-    getStoredPath,
-    () => null
-  );
-  const { chapter, section } = resolveChapterPath(lastRead ?? "");
-  const target = chapter?.kind === "chapter" ? lastRead : null;
+  const { href, section, resumed } = useReadingTarget();
 
   return (
     <Swap
-      active={target ? "continue" : "start"}
+      active={resumed ? "continue" : "start"}
       variants={{
         start: (
           <HeroActionButton
-            href="/chapters/inference"
+            href={href}
             icon={<PlayCircleFillIcon className="size-4" />}
             label="Start reading"
             emphasis
@@ -78,7 +64,7 @@ export function ContinueReading() {
         ),
         continue: (
           <HeroActionButton
-            href={target ?? "/chapters/inference"}
+            href={href}
             icon={<PlayCircleFillIcon className="size-4" />}
             label={
               section ? `Continue reading · ${section.number}` : "Continue reading"
