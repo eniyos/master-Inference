@@ -19,7 +19,7 @@ export interface FooterWavePalette {
  * The ink: one literal for both themes, no hue or saturation shifts. Change this
  * line to re-colour the field everywhere.
  */
-export const WAVE_INK: Rgb = [255 / 255, 144 / 255, 77 / 255];
+export const WAVE_INK: Rgb = [255 / 255, 113 / 255, 26 / 255];
 
 /** Paper fallbacks, used only when `--background` cannot be resolved. */
 export const PAPER_FALLBACK = {
