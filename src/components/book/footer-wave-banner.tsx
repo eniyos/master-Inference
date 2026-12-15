@@ -33,6 +33,8 @@ const FRAG_SRC = `
   uniform vec2 uMousePos;
   uniform float uMouseStrength;
   uniform sampler2D uBayerTex;
+  uniform float uFieldTop; // fraction from the top where the field may start (above it: nothing)
+  uniform float uFadeRamp; // fraction of the remaining band used to dissolve in
 
   vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
   vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
@@ -99,33 +101,49 @@ const FRAG_SRC = `
 
     vec2 rawUV = pixelCoord / uResolution.xy;
     float fadeY = 1.0 - rawUV.y; // Flip Y so the top of the footer fades smoothly into the paper
+    // fadeY is 0 at the band's top and 1 at its bottom. 0 until the field's start
+    // line, then a monotone dissolve: above that line the band is silent, so the
+    // footer text and the dither never share pixels.
+    float bandPos = clamp((fadeY - uFieldTop) / max(1.0 - uFieldTop, 0.001), 0.0, 1.0);
+    // Linear, not smoothstep: a constant slope has the lowest peak gradient, so no
+    // row in the dissolve steps more than its neighbours.
+    float band = clamp(bandPos / max(uFadeRamp, 0.001), 0.0, 1.0);
     float bayer = texture2D(uBayerTex, (pixelCoord / uPixelSize) / 8.0).r;
     float stepSize = 1.0 / (uColorNum - 1.0);
 
     if (uIsDark > 0.5) {
-      float edgeFade = smoothstep(0.0, 0.34, fadeY);
-      float f = fRaw * edgeFade;
-      float q = clamp(f * 1.18 + (bayer - 0.25) * stepSize - 0.10, 0.0, 1.0);
+      float q = clamp(fRaw * 1.18 + (bayer - 0.25) * stepSize - 0.10, 0.0, 1.0);
       q = floor(q * (uColorNum - 1.0) + 0.5) / (uColorNum - 1.0);
       vec3 col = mix(uBgColor, uWaveColor, q);
-      float a = smoothstep(0.01, 0.34, q);
+      // The band multiplies the final alpha, so the field enters at its start line
+      // proportionally instead of switching on once q clears the tone step.
+      float a = smoothstep(0.01, 0.34, q) * band;
       gl_FragColor = vec4(col * a, a);
     } else {
-      float lightFade = smoothstep(0.04, 0.38, fadeY);
-      float f = fRaw * lightFade;
-      float q = clamp((f - 0.14) * 1.15 + (bayer - 0.25) * stepSize, 0.0, 1.0);
+      float q = clamp((fRaw - 0.14) * 1.15 + (bayer - 0.25) * stepSize, 0.0, 1.0);
       q = floor(q * (uColorNum - 1.0) + 0.5) / (uColorNum - 1.0);
       vec3 deepInk = uWaveColor * vec3(0.72, 0.45, 0.35);
       vec3 ink = q < 0.72
         ? mix(uBgColor, uWaveColor, clamp(q * 1.25, 0.0, 1.0))
         : mix(uWaveColor, deepInk, (q - 0.72) / 0.28);
-      float a = step(0.18, q) * smoothstep(0.04, 0.24, lightFade) * 0.92;
+      float a = step(0.18, q) * band * 0.92;
       gl_FragColor = vec4(ink * a, a);
     }
   }
 `;
 
+/**
+ * Fraction of the band below the text over which the field dissolves in. The
+ * reference used 0.34 measured from the band's top, which switched the dither on
+ * over ~10px and left a visible edge against the page.
+ */
+export const FADE_RAMP = 0.78;
+
+/** Clear paper between the footer's lowest text and the field's start line. */
+export const FIELD_GAP = 24;
+
 interface Frame {
+  fieldTop: number;
   elapsed: number;
   dpr: number;
   mouseX: number;
@@ -210,6 +228,8 @@ function createWebglRenderer(
     mousePos: uniform("uMousePos"),
     mouseStrength: uniform("uMouseStrength"),
     bayerTexture: uniform("uBayerTex"),
+    fadeRamp: uniform("uFadeRamp"),
+    fieldTop: uniform("uFieldTop"),
   };
 
   gl.useProgram(program);
@@ -234,6 +254,8 @@ function createWebglRenderer(
       gl.uniform1f(location.isDark, palette.isDark ? 1 : 0);
       gl.uniform2f(location.mousePos, frame.mouseX * frame.dpr, frame.mouseY * frame.dpr);
       gl.uniform1f(location.mouseStrength, frame.strength);
+      gl.uniform1f(location.fadeRamp, FADE_RAMP);
+      gl.uniform1f(location.fieldTop, frame.fieldTop);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {
@@ -341,6 +363,7 @@ export function FooterWaveBanner() {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reducedMotion = motionQuery.matches;
     let dpr = clampDpr();
+    let fieldTop = 0;
     let inView = false;
     let contextLost = false;
     let disposed = false;
@@ -360,15 +383,30 @@ export function FooterWaveBanner() {
       if (!canvas.classList.contains("is-ready")) canvas.classList.add("is-ready");
     };
 
+    // The field starts a fixed gap below the footer's lowest text, so text and dither
+    // never share pixels at any breakpoint or clamp() height.
+    const measureFieldTop = (bannerRect: DOMRect) => {
+      const text = banner.parentElement?.querySelector("[data-footer-text]");
+      const textBottom = text
+        ? text.getBoundingClientRect().bottom
+        : bannerRect.top;
+      const start = textBottom + FIELD_GAP - bannerRect.top;
+      return Math.min(1, Math.max(0, start / Math.max(1, bannerRect.height)));
+    };
+
     const syncSize = () => {
       dpr = clampDpr();
       const rect = banner.getBoundingClientRect();
+      fieldTop = measureFieldTop(rect);
       renderer?.resize(Math.max(1, rect.width), Math.max(1, rect.height), dpr);
     };
 
     const drawStill = () => {
       if (!renderer || contextLost || disposed) return;
-      renderer.draw({ elapsed: 0, dpr, mouseX: 0, mouseY: 0, strength: 0 }, palette);
+      renderer.draw(
+        { fieldTop, elapsed: 0, dpr, mouseX: 0, mouseY: 0, strength: 0 },
+        palette
+      );
       markReady();
     };
 
@@ -388,6 +426,7 @@ export function FooterWaveBanner() {
       pointer.strength += (pointer.targetStrength - pointer.strength) * 0.08;
       renderer?.draw(
         {
+          fieldTop,
           elapsed: (timestamp - startTime) * 0.001,
           dpr,
           mouseX: pointer.x,

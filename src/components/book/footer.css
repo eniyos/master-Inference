@@ -136,14 +136,13 @@
   position: absolute;
   inset: 0;
   bottom: 28%;
-  /* Solid paper over the top band keeps faint dither from ever reaching the
-     footer text, then dissolves the crest into the page. */
+  /* Monotone ramp, never a solid band: the canvas fades to exactly zero at its own
+     start line, so this only softens the crest's leading edge. */
   background: linear-gradient(
     to bottom,
     var(--background) 0%,
-    var(--background) 38%,
-    color-mix(in srgb, var(--background) 90%, transparent) 62%,
-    transparent 100%
+    color-mix(in srgb, var(--background) 55%, transparent) 30%,
+    transparent 62%
   );
   pointer-events: none;
 }

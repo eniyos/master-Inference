@@ -18,7 +18,7 @@ export function Footer() {
               <FooterNav />
             </div>
 
-            <p className="dock-byline">
+            <p className="dock-byline" data-footer-text>
               Built by{" "}
               <a href={SITE_AUTHOR.websiteUrl} target="_blank" rel="noreferrer">
                 eniyos
