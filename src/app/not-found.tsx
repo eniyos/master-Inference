@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
 
 export const metadata: Metadata = {
@@ -39,8 +38,6 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

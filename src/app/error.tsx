@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
 
 export default function Error({
@@ -48,8 +47,6 @@ export default function Error({
           </Link>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

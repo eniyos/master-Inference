@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChapterTransition } from "@/components/book/chapter-transition";
-import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
 import { SITE_AUTHOR, SOURCE_BOOK } from "@/lib/site";
 
@@ -56,8 +55,6 @@ export default function AboutPage() {
             </p>
           </div>
         </main>
-
-        <Footer />
       </div>
     </ChapterTransition>
   );
