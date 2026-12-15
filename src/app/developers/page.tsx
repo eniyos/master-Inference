@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightUpIcon } from "@/components/icons";
 import { ChapterTransition } from "@/components/book/chapter-transition";
-import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
 
 export const metadata: Metadata = {
@@ -74,8 +73,6 @@ export default function DevelopersPage() {
             ))}
           </ul>
         </main>
-
-        <Footer />
       </div>
     </ChapterTransition>
   );
