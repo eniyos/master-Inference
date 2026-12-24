@@ -1,13 +1,10 @@
 import { SITE_AUTHOR, SITE_NAME } from "@/lib/site";
 import { FooterNav } from "./footer-nav";
-import { FooterWaveBanner } from "./footer-wave-banner";
 import "./footer.css";
 
 export function Footer() {
   return (
     <footer className="book-footer w-full overflow-x-clip bg-background" id="connect">
-      <FooterWaveBanner />
-
       <div className="footer-foreground">
         <div className="mx-auto w-full max-w-5xl px-5">
           <div className="dock-footer">
@@ -28,8 +25,6 @@ export function Footer() {
           </div>
         </div>
       </div>
-
-      <div className="site-foot" id="contact" />
     </footer>
   );
 }
