@@ -44,6 +44,9 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_AUTHOR.name, url: SITE_AUTHOR.xUrl }],
   creator: SITE_AUTHOR.name,
   publisher: SITE_AUTHOR.name,
+  alternates: {
+    canonical: "/",
+  },
   keywords: [
     "inference engineering",
     "LLM inference",
@@ -60,6 +63,7 @@ export const metadata: Metadata = {
     title: "Master Inference: inference engineering, explained interactively",
     description:
       "An interactive guide to inference engineering: how generative AI models are served in production, from attention kernels to multi-cloud capacity.",
+    url: "/",
     siteName: "Master Inference",
     locale: "en_US",
     type: "website",

@@ -42,6 +42,76 @@ describe("mcp route", () => {
     expect(body.id).toBe(1);
     expect(body.result.serverInfo.name).toBe("master-inference-mcp");
   });
+
+  it("accepts notifications with no id as HTTP 202 with an empty body", async () => {
+    for (const method of ["notifications/initialized", "ping"]) {
+      const res = await POST(
+        new Request("http://localhost/api/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", method }),
+        })
+      );
+      expect(res.status, method).toBe(202);
+      expect(await res.text()).toBe("");
+    }
+  });
+
+  it("answers ping requests with an empty result", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: 2, method: "ping" }),
+      })
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      jsonrpc: string;
+      id: number;
+      result: Record<string, never>;
+    };
+    expect(body).toEqual({ jsonrpc: "2.0", id: 2, result: {} });
+  });
+
+  it("returns JSON-RPC errors with HTTP 200 for unknown methods and tools", async () => {
+    for (const payload of [
+      { id: 3, method: "no/such/method" },
+      { id: 4, method: "tools/call", params: { name: "no_such_tool", arguments: {} } },
+    ]) {
+      const res = await POST(
+        new Request("http://localhost/api/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        })
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        id: number;
+        error: { code: number; message: string };
+      };
+      expect(body.id).toBe(payload.id);
+      expect(body.error.code).toBe(-32601);
+    }
+  });
+
+  it("keeps HTTP 400 for malformed JSON", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "not json",
+      })
+    );
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as {
+      id: null;
+      error: { code: number };
+    };
+    expect(body.id).toBeNull();
+    expect(body.error.code).toBe(-32700);
+  });
 });
 
 describe("provider helpers", () => {

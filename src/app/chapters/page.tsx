@@ -6,12 +6,14 @@ import {
   hasStandaloneSections,
   sectionHref,
 } from "@/lib/curriculum";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contents",
   description:
     "Complete table of contents for Master Inference: all chapters, sections, subsections, glossary, and primary sources.",
-};
+  path: "/chapters",
+});
 
 export default function ChaptersIndexPage() {
   return (

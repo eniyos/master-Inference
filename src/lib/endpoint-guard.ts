@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 const METADATA_HOSTS = new Set([
   "169.254.169.254",
   "169.254.170.2",
+  "100.100.100.200",
   "metadata.google.internal",
   "metadata.goog",
   "fd00:ec2::254",
@@ -110,6 +111,8 @@ function ipv6IsPrivate(host: string): boolean {
     return embedded(g6, g7);
   }
   if (g0 === 0x2002) return embedded(g1, g2);
+  // Local-use NAT64 prefix 64:ff9b:1::/48 is not globally routable.
+  if (g0 === 0x0064 && g1 === 0xff9b && g2 === 0x0001) return true;
 
   return false;
 }
@@ -128,6 +131,25 @@ function hostnameIsLocal(host: string): boolean {
 
 function ipv4IsMetadata(host: string): boolean {
   return host === "169.254.169.254" || host === "169.254.170.2";
+}
+
+function isLinkLocalAddress(address: string): boolean {
+  const bare = address.replace(/^\[|\]$/g, "").toLowerCase();
+  const family = isIP(bare);
+  if (family === 4) {
+    const parts = bare.split(".").map(Number);
+    return parts[0] === 169 && parts[1] === 254;
+  }
+  if (family === 6) {
+    const groups = ipv6Groups(bare);
+    if (!groups) return false;
+    const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+    if ((g0 & 0xffc0) === 0xfe80) return true;
+    if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && (g5 === 0xffff || g5 === 0)) {
+      return isLinkLocalAddress(groupsToIpv4(g6, g7));
+    }
+  }
+  return false;
 }
 
 /** Classifies an address so metadata stays blocked even when local hosts are allowed. */
@@ -173,7 +195,8 @@ export function isAddressSafe(address: string): boolean {
  * resolution. The returned addresses are what the caller must connect to, so a
  * hostname that re-resolves to a private address between check and request
  * cannot be used. Self-hosted local providers stay available when
- * AI_ALLOW_LOCAL_HOSTS is set; metadata endpoints stay blocked even then.
+ * AI_ALLOW_LOCAL_HOSTS is set; metadata and link-local endpoints stay blocked
+ * even then.
  */
 export async function resolveSafeEndpoint(raw: string): Promise<SafeEndpoint | null> {
   let url: URL;
@@ -194,6 +217,7 @@ export async function resolveSafeEndpoint(raw: string): Promise<SafeEndpoint | n
   if (literalFamily !== 0) {
     const addressClass = classifyAddress(host);
     if (addressClass === "metadata") return null;
+    if (isLinkLocalAddress(host)) return null;
     if (addressClass === "private" && !allowLocalHosts()) return null;
     return { url: normalized, hostname: host, addresses: [host] };
   }
@@ -207,7 +231,15 @@ export async function resolveSafeEndpoint(raw: string): Promise<SafeEndpoint | n
     return null;
   }
   if (addresses.length === 0) return null;
-  if (addresses.some((a) => classifyAddress(a.address) === "metadata")) return null;
+  if (
+    addresses.some(
+      (a) =>
+        classifyAddress(a.address) === "metadata" ||
+        isLinkLocalAddress(a.address)
+    )
+  ) {
+    return null;
+  }
   if (!allowLocalHosts() && !addresses.every((a) => isAddressSafe(a.address))) {
     return null;
   }

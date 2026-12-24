@@ -13,6 +13,7 @@ import {
   getTransitionType,
   sectionHref,
 } from "@/lib/curriculum";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/metadata";
 
 const CHAPTERS_ONLY = CURRICULUM.filter((c) => c.kind === "chapter");
 
@@ -27,11 +28,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const chapter = CHAPTERS_ONLY.find((c) => c.slug === slug);
-  if (!chapter) return {};
-  return {
+  if (!chapter) return NOT_FOUND_METADATA;
+  return pageMetadata({
     title: chapter.title,
     description: chapter.summary,
-  };
+    path: `/chapters/${chapter.slug}`,
+    type: "article",
+  });
 }
 
 export default async function ChapterPage({
