@@ -1,24 +1,45 @@
-// Lightweight Web Audio API synthesizer for crisp tactile UI click & scroll sounds.
-// Uses zero external audio files and honors user mute state via localStorage.
+// Synthesized Web Audio UI sound kit: warm letterpress micro-ticks for clicks,
+// paper-detent ticks for scrolling, soft detents for sliders, and a gentle blip
+// for the sound toggle. No audio files and no network: every voice is built from
+// oscillators and filtered noise. Voice specs live in src/lib/sound-design.ts.
 
-const STORAGE_KEY = "mi-sound-enabled";
+import {
+  buildClickVoice,
+  buildLimiterCurve,
+  buildScrollVoice,
+  buildSliderVoice,
+  buildToggleVoice,
+  clamp01,
+  DEFAULT_SOUND_ENABLED,
+  MASTER_GAIN,
+  NOISE_BUFFER_SECONDS,
+  parseSoundPreference,
+  pickNoiseOffset,
+  SOUND_STORAGE_KEY,
+  voiceDurationS,
+  type ClickVariant,
+  type SoundVoice,
+} from "@/lib/sound-design";
+
+const ENVELOPE_FLOOR = 0.0001;
+const RELEASE_S = 0.006;
+const SCHEDULE_LEAD_S = 0.002;
 
 let audioCtx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
-let limiter: DynamicsCompressorNode | null = null;
+let silentBuffer: AudioBuffer | null = null;
+let voicesBus: GainNode | null = null;
 let enabledState: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function readStoredPreference(): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return DEFAULT_SOUND_ENABLED;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === "false") return false;
-    if (raw === "true") return true;
+    return parseSoundPreference(window.localStorage.getItem(SOUND_STORAGE_KEY));
   } catch {
     // Ignore storage access errors in restricted modes
+    return DEFAULT_SOUND_ENABLED;
   }
-  return true;
 }
 
 export function isSoundEnabled(): boolean {
@@ -39,7 +60,7 @@ export function setSoundEnabled(next: boolean): void {
   enabledState = next;
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, String(next));
+      window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
     } catch {
       // Ignore storage access errors
     }
@@ -57,19 +78,26 @@ function getContext(): AudioContext | null {
         .webkitAudioContext;
     if (!Ctor) return null;
     try {
-      audioCtx = new Ctor();
-      limiter = audioCtx.createDynamicsCompressor();
-      limiter.threshold.value = -12;
-      limiter.knee.value = 10;
-      limiter.ratio.value = 8;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.05;
-      limiter.connect(audioCtx.destination);
+      const ctx = new Ctor();
+      // Voices share one master gain and a soft-knee ceiling. The curve is
+      // linear below the limiter threshold, so day-to-day ticks pass through
+      // untouched while coincident peaks are rounded off instead of clipping.
+      const bus = ctx.createGain();
+      bus.gain.value = MASTER_GAIN;
+      const ceiling = ctx.createWaveShaper();
+      ceiling.curve = buildLimiterCurve(2049);
+      ceiling.oversample = "2x";
+      bus.connect(ceiling);
+      ceiling.connect(ctx.destination);
+      audioCtx = ctx;
+      voicesBus = bus;
     } catch {
       return null;
     }
   }
-  if (audioCtx.state === "suspended") {
+  // Safari can park a context in "interrupted" as well as "suspended"; resuming
+  // whenever it is not running covers both, and resume() is a no-op when running.
+  if (audioCtx.state !== "running") {
     void audioCtx.resume().catch(() => undefined);
   }
   return audioCtx;
@@ -79,182 +107,131 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) {
     return noiseBuffer;
   }
-  const length = Math.max(1, Math.floor(ctx.sampleRate * 0.05));
+  const length = Math.max(1, Math.floor(ctx.sampleRate * NOISE_BUFFER_SECONDS));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) {
+  for (let i = 0; i < length; i += 1) {
     data[i] = Math.random() * 2 - 1;
   }
   noiseBuffer = buffer;
   return buffer;
 }
 
+// Call synchronously from an activating gesture (pointerdown, keydown, touchend,
+// click). Creating/resuming the context inside the gesture plus starting a
+// one-sample silent buffer is what makes the very first tap sound on iOS Safari.
 export function unlockAudio(): void {
   if (!isSoundEnabled()) return;
-  getContext();
-}
-
-export function playClick(variant: "button" | "link" | "soft" = "button"): void {
-  if (!isSoundEnabled()) return;
   const ctx = getContext();
-  if (!ctx || !limiter) return;
-
-  const emitClick = () => {
-    if (!limiter) return;
-    const now = ctx.currentTime;
-    const isButton = variant === "button";
-    const isSoft = variant === "soft";
-
-    // Short filtered noise impulse for crisp mechanical transient
-    const noise = ctx.createBufferSource();
-    noise.buffer = getNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(
-      isButton ? 2200 : isSoft ? 1200 : 1650,
-      now
-    );
-    filter.Q.setValueAtTime(1.6, now);
-
-    const noiseGain = ctx.createGain();
-    const nPeak = isButton ? 0.036 : isSoft ? 0.018 : 0.026;
-    noiseGain.gain.setValueAtTime(0.0001, now);
-    noiseGain.gain.linearRampToValueAtTime(nPeak, now + 0.0015);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(limiter);
-    noise.start(now);
-    noise.stop(now + 0.014);
-
-    // Subtle pitched wood/switch body
-    const osc = ctx.createOscillator();
-    osc.type = isSoft ? "sine" : "triangle";
-    const startFreq = isButton ? 620 : isSoft ? 380 : 510;
-    const endFreq = isButton ? 220 : isSoft ? 170 : 195;
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.014);
-
-    const oscGain = ctx.createGain();
-    const oPeak = isButton ? 0.044 : isSoft ? 0.022 : 0.032;
-    oscGain.gain.setValueAtTime(0.0001, now);
-    oscGain.gain.linearRampToValueAtTime(oPeak, now + 0.0015);
-    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
-
-    osc.connect(oscGain);
-    oscGain.connect(limiter);
-    osc.start(now);
-    osc.stop(now + 0.018);
-  };
-
-  if (ctx.state === "running") {
-    emitClick();
-  } else {
-    void ctx.resume().then(emitClick).catch(() => undefined);
+  if (!ctx) return;
+  try {
+    if (!silentBuffer || silentBuffer.sampleRate !== ctx.sampleRate) {
+      silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    }
+    const primer = ctx.createBufferSource();
+    primer.buffer = silentBuffer;
+    primer.connect(ctx.destination);
+    primer.start(0);
+  } catch {
+    // Context already unlocked or Web Audio partially unavailable; nothing to do.
   }
 }
 
-export function playScrollTick(speedNorm = 0.5): void {
+function emitVoice(
+  ctx: AudioContext,
+  bus: GainNode,
+  voice: SoundVoice,
+  when: number
+): void {
+  const tailS = voiceDurationS(voice) + RELEASE_S;
+  const noiseOffset = pickNoiseOffset(
+    Math.random(),
+    NOISE_BUFFER_SECONDS,
+    tailS
+  );
+
+  for (const layer of voice) {
+    const peakAt = when + layer.attackS;
+    const endAt = peakAt + layer.decayS;
+    const stopAt = endAt + RELEASE_S;
+
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(ENVELOPE_FLOOR, when);
+    envelope.gain.linearRampToValueAtTime(layer.gain, peakAt);
+    envelope.gain.exponentialRampToValueAtTime(ENVELOPE_FLOOR, endAt);
+    envelope.connect(bus);
+
+    if (layer.kind === "tone") {
+      const osc = ctx.createOscillator();
+      osc.type = layer.wave;
+      osc.frequency.setValueAtTime(layer.startHz, when);
+      osc.frequency.exponentialRampToValueAtTime(
+        layer.endHz,
+        when + layer.sweepS
+      );
+      osc.connect(envelope);
+      osc.start(when);
+      osc.stop(stopAt);
+    } else {
+      const noise = ctx.createBufferSource();
+      noise.buffer = getNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(layer.centerHz, when);
+      filter.Q.setValueAtTime(layer.q, when);
+      noise.connect(filter);
+      filter.connect(envelope);
+      noise.start(when, noiseOffset);
+      noise.stop(stopAt);
+    }
+  }
+}
+
+function playVoice(voice: SoundVoice, requireRunning: boolean): void {
   if (!isSoundEnabled()) return;
   const ctx = getContext();
-  if (!ctx || ctx.state !== "running" || !limiter) return;
+  if (!ctx || !voicesBus) return;
+  // Scroll ticks can fire outside any gesture, so wait until the context is
+  // actually running; queuing them while suspended would dump a burst of ticks
+  // the moment audio unlocks. Gesture-driven voices (clicks, sliders, toggle)
+  // are scheduled immediately even if resume() is still settling: Web Audio
+  // freezes currentTime while suspended, so they play right as it resumes.
+  if (requireRunning && ctx.state !== "running") return;
+  try {
+    emitVoice(ctx, voicesBus, voice, ctx.currentTime + SCHEDULE_LEAD_S);
+  } catch {
+    // Ignore synthesis failures in restricted or unsupported environments.
+  }
+}
 
-  const now = ctx.currentTime;
-  const clamped = Math.max(0, Math.min(1, speedNorm));
+export function playClick(variant: ClickVariant = "button"): void {
+  playVoice(buildClickVoice(variant, Math.random() * 2 - 1), false);
+}
 
-  // Paper/rotary detent tick: ultra-short bandpassed micro-impulse
-  const noise = ctx.createBufferSource();
-  noise.buffer = getNoiseBuffer(ctx);
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(1050 + clamped * 650, now);
-  filter.Q.setValueAtTime(2.6, now);
-
-  const nGain = ctx.createGain();
-  const peak = 0.014 + clamped * 0.01;
-  nGain.gain.setValueAtTime(0.0001, now);
-  nGain.gain.linearRampToValueAtTime(peak, now + 0.0012);
-  nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.009);
-
-  noise.connect(filter);
-  filter.connect(nGain);
-  nGain.connect(limiter);
-  noise.start(now);
-  noise.stop(now + 0.011);
-
-  // Subtle low tick body so it feels warm on laptop speakers
-  const osc = ctx.createOscillator();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(300 + clamped * 90, now);
-  osc.frequency.exponentialRampToValueAtTime(140, now + 0.009);
-
-  const oGain = ctx.createGain();
-  oGain.gain.setValueAtTime(0.0001, now);
-  oGain.gain.linearRampToValueAtTime(0.015 + clamped * 0.008, now + 0.001);
-  oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.011);
-
-  osc.connect(oGain);
-  oGain.connect(limiter);
-  osc.start(now);
-  osc.stop(now + 0.013);
+export function playScrollTick(speedNorm = 0.5): void {
+  playVoice(
+    buildScrollVoice(clamp01(speedNorm), Math.random() * 2 - 1),
+    true
+  );
 }
 
 export function playSliderTick(ratio = 0.5): void {
-  if (!isSoundEnabled()) return;
-  const ctx = getContext();
-  if (!ctx || ctx.state !== "running" || !limiter) return;
-
-  const now = ctx.currentTime;
-  const clamped = Math.max(0, Math.min(1, ratio));
-  const osc = ctx.createOscillator();
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(420 + clamped * 240, now);
-  osc.frequency.exponentialRampToValueAtTime(210, now + 0.008);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.022, now + 0.001);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.01);
-
-  osc.connect(gain);
-  gain.connect(limiter);
-  osc.start(now);
-  osc.stop(now + 0.012);
+  playVoice(buildSliderVoice(clamp01(ratio)), false);
 }
 
+// Plays even when sound is disabled, so muting gets a soft "off" blip and
+// re-enabling gets the rising "on" blip.
 export function playToggle(on: boolean): void {
   const ctx = getContext();
-  if (!ctx || !limiter) return;
-
-  const doPlay = () => {
-    if (!limiter) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    if (on) {
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(760, now + 0.045);
-    } else {
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(260, now + 0.038);
-    }
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.032, now + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
-
-    osc.connect(gain);
-    gain.connect(limiter);
-    osc.start(now);
-    osc.stop(now + 0.06);
-  };
-
-  if (ctx.state === "running") {
-    doPlay();
-  } else {
-    void ctx.resume().then(doPlay).catch(() => undefined);
+  if (!ctx || !voicesBus) return;
+  try {
+    emitVoice(
+      ctx,
+      voicesBus,
+      buildToggleVoice(on),
+      ctx.currentTime + SCHEDULE_LEAD_S
+    );
+  } catch {
+    // Ignore synthesis failures in restricted or unsupported environments.
   }
 }

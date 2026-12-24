@@ -199,6 +199,7 @@ function ContentsPopover() {
         ref={centerActive}
         align="end"
         sideOffset={8}
+        data-sound-scroll
         className="max-h-[min(34rem,calc(100vh-6rem))] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto p-2"
       >
         <nav aria-label="Book contents">

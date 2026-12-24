@@ -8,6 +8,8 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
+import { createCooldownGate, SLIDER_TICK_COOLDOWN_MS } from "@/lib/sound-design";
+import { playSliderTick } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
 const useIsomorphicLayoutEffect =
@@ -115,6 +117,10 @@ export function ElasticSlider({
   const animRef = React.useRef<ReturnType<typeof animate> | null>(null);
   const rectRef = React.useRef<DOMRect | null>(null);
   const scaleRef = React.useRef(1);
+  const sliderTickGateRef = React.useRef<((nowMs: number) => boolean) | null>(
+    null
+  );
+  const lastSliderTickValueRef = React.useRef(current);
 
   const pct = ((current - min) / (max - min)) * 100;
   const active = dragging || hovered;
@@ -177,6 +183,20 @@ export function ElasticSlider({
     [pctMotion, reduced]
   );
 
+  const tickSlider = React.useCallback(
+    (nextValue: number) => {
+      if (nextValue === lastSliderTickValueRef.current) return;
+      lastSliderTickValueRef.current = nextValue;
+      if (!sliderTickGateRef.current) {
+        sliderTickGateRef.current = createCooldownGate(SLIDER_TICK_COOLDOWN_MS);
+      }
+      if (!sliderTickGateRef.current(performance.now())) return;
+      const ratio = max > min ? (nextValue - min) / (max - min) : 0.5;
+      playSliderTick(ratio);
+    },
+    [min, max]
+  );
+
   const computeOvershoot = React.useCallback((clientX: number, dir: number) => {
     const rect = rectRef.current;
     if (!rect) return 0;
@@ -188,6 +208,7 @@ export function ElasticSlider({
     e.preventDefault();
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     pointerOriginRef.current = { x: e.clientX, y: e.clientY };
+    lastSliderTickValueRef.current = current;
     clickOnlyRef.current = true;
     setDragging(true);
     pointerFocusedRef.current = true;
@@ -202,7 +223,7 @@ export function ElasticSlider({
       rectRef.current = rect;
       scaleRef.current = rect.width / el.offsetWidth;
     }
-  }, []);
+  }, [current]);
 
   const onPointerMove = React.useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -224,7 +245,9 @@ export function ElasticSlider({
       animRef.current?.stop();
       animRef.current = null;
       pctMotion.jump(toPct(next));
-      setCurrent(roundToStep(next, step));
+      const rounded = roundToStep(next, step);
+      tickSlider(rounded);
+      setCurrent(rounded);
     },
     [
       dragging,
@@ -236,6 +259,7 @@ export function ElasticSlider({
       overshoot,
       computeOvershoot,
       reduced,
+      tickSlider,
     ]
   );
 
@@ -253,7 +277,9 @@ export function ElasticSlider({
           snapped = Math.abs(frac - tenth) <= 0.03125 ? min + tenth * (max - min) : raw;
         }
         springToPct(toPct(snapped));
-        setCurrent(roundToStep(snapped, step));
+        const rounded = roundToStep(snapped, step);
+        tickSlider(rounded);
+        setCurrent(rounded);
       }
       if (!reduced && overshoot.get() !== 0) {
         animate(overshoot, 0, {
@@ -277,6 +303,7 @@ export function ElasticSlider({
       springToPct,
       overshoot,
       reduced,
+      tickSlider,
     ]
   );
 
@@ -305,10 +332,11 @@ export function ElasticSlider({
       e.preventDefault();
       setFocusVisible(true);
       const clamped = roundToStep(clamp(next, min, max), step);
+      tickSlider(clamped);
       springToPct(toPct(clamped));
       setCurrent(clamped);
     },
-    [current, min, max, step, springToPct, toPct, setCurrent]
+    [current, min, max, step, springToPct, tickSlider, toPct, setCurrent]
   );
 
   const [overlapBounds, setOverlapBounds] = React.useState({

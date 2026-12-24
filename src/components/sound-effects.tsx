@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import {
   isSoundEnabled,
   playClick,
@@ -10,68 +11,104 @@ import {
   subscribeSoundEnabled,
   unlockAudio,
 } from "@/lib/sounds";
+import {
+  createCooldownGate,
+  createScrollTickScheduler,
+  SLIDER_TICK_COOLDOWN_MS,
+  type ScrollTickScheduler,
+} from "@/lib/sound-design";
 
-const INTERACTIVE_SELECTOR =
-  'a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], summary, label[for], input[type="checkbox"], input[type="radio"], select';
+const INTERACTIVE_SELECTOR = [
+  "a[href]",
+  "button",
+  "[role='button']",
+  "[role='link']",
+  "[role='tab']",
+  "[role='menuitem']",
+  "[role='menuitemradio']",
+  "[role='menuitemcheckbox']",
+  "[role='option']",
+  "[role='switch']",
+  "[role='checkbox']",
+  "[role='radio']",
+  "summary",
+  "label[for]",
+  "input[type='checkbox']",
+  "input[type='radio']",
+  "select",
+].join(", ");
 
-const SCROLL_STEP_PX = 104;
-const SCROLL_COOLDOWN_MS = 64;
-const SLIDER_COOLDOWN_MS = 38;
+// Client-side navigation resets scroll position; stay quiet briefly so that
+// reset never reads as a user scroll tick.
+const ROUTE_SCROLL_QUIET_MS = 260;
+
+function findInteractiveTarget(target: EventTarget | null): Element | null {
+  if (!(target instanceof Element)) return null;
+  const hit = target.closest(INTERACTIVE_SELECTOR);
+  if (!hit) return null;
+  if (hit.closest("[data-no-sound]")) return null;
+  if (hit.matches(":disabled")) return null;
+  if (hit.getAttribute("aria-disabled") === "true") return null;
+  return hit;
+}
+
+function clickVariantFor(hit: Element): "button" | "link" {
+  return hit.tagName === "A" || hit.getAttribute("role") === "link"
+    ? "link"
+    : "button";
+}
 
 export function SoundEffects() {
+  const pathname = usePathname();
+  const windowSchedulerRef = React.useRef<ScrollTickScheduler | null>(null);
+  const routeChangedAtRef = React.useRef(0);
+
   React.useEffect(() => {
-    let lastY = window.scrollY;
-    let accum = 0;
-    let lastScrollSoundAt = 0;
-    let lastSliderSoundAt = 0;
-    let lastScrollTime = performance.now();
+    const scheduler = createScrollTickScheduler();
+    scheduler.reset(window.scrollY, performance.now());
+    windowSchedulerRef.current = scheduler;
+    const elementSchedulers = new WeakMap<Element, ScrollTickScheduler>();
+    const sliderGate = createCooldownGate(SLIDER_TICK_COOLDOWN_MS);
 
     const onPointerDown = (e: PointerEvent) => {
       unlockAudio();
-      const target = e.target;
-      if (!(target instanceof Element)) return;
-      const hit = target.closest(INTERACTIVE_SELECTOR);
+      if (e.button !== 0) return;
+      const hit = findInteractiveTarget(e.target);
       if (!hit) return;
-      if (hit.hasAttribute("data-no-sound")) return;
-      if (hit instanceof HTMLButtonElement && hit.disabled) return;
-      if (hit.getAttribute("aria-disabled") === "true") return;
-
-      const tag = hit.tagName;
-      if (tag === "A") {
-        playClick("link");
-      } else {
-        playClick("button");
-      }
+      playClick(clickVariantFor(hit));
     };
 
-    const onWheelOrTouch = () => {
+    // Activating gestures only: wheel/scroll is not a user activation for Web
+    // Audio in Chrome or Safari, so creating a context there only logs an
+    // autoplay warning and cannot unlock. touchend and click cover iOS Safari.
+    const onGestureUnlock = () => {
       unlockAudio();
     };
 
-    const onScroll = () => {
+    const onScroll = (e: Event) => {
       const now = performance.now();
-      const currentY = window.scrollY;
-      const dy = Math.abs(currentY - lastY);
-      lastY = currentY;
-
-      if (dy < 1) return;
-
-      // Smooth anchor jumps shouldn't spam detents; clamp single-frame accumulation
-      const cappedDy = Math.min(dy, SCROLL_STEP_PX * 1.5);
-      accum += cappedDy;
-
-      const dt = Math.max(8, now - lastScrollTime);
-      lastScrollTime = now;
-
-      if (
-        accum >= SCROLL_STEP_PX &&
-        now - lastScrollSoundAt >= SCROLL_COOLDOWN_MS
-      ) {
-        accum = accum % SCROLL_STEP_PX;
-        lastScrollSoundAt = now;
-        const speedNorm = Math.min(1, dy / (dt * 2.5));
-        playScrollTick(speedNorm);
+      if (now - routeChangedAtRef.current < ROUTE_SCROLL_QUIET_MS) {
+        scheduler.reset(window.scrollY, now);
+        return;
       }
+
+      const target = e.target;
+      if (target instanceof Element) {
+        if (!target.hasAttribute("data-sound-scroll")) return;
+        let elementScheduler = elementSchedulers.get(target);
+        if (!elementScheduler) {
+          elementScheduler = createScrollTickScheduler();
+          elementScheduler.reset(target.scrollTop, now);
+          elementSchedulers.set(target, elementScheduler);
+          return;
+        }
+        const tick = elementScheduler.push(target.scrollTop, now);
+        if (tick) playScrollTick(tick.speedNorm);
+        return;
+      }
+
+      const tick = scheduler.push(window.scrollY, now);
+      if (tick) playScrollTick(tick.speedNorm);
     };
 
     const onInput = (e: Event) => {
@@ -79,15 +116,11 @@ export function SoundEffects() {
       if (!(target instanceof HTMLInputElement) || target.type !== "range") {
         return;
       }
-      const now = performance.now();
-      if (now - lastSliderSoundAt < SLIDER_COOLDOWN_MS) return;
-      lastSliderSoundAt = now;
-
+      if (!sliderGate(performance.now())) return;
       const min = Number(target.min || 0);
       const max = Number(target.max || 100);
       const val = Number(target.value || 0);
-      const ratio = max > min ? (val - min) / (max - min) : 0.5;
-      playSliderTick(ratio);
+      playSliderTick(max > min ? (val - min) / (max - min) : 0.5);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -103,20 +136,30 @@ export function SoundEffects() {
           target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.tagName === "SELECT");
+      if (inEditable) {
+        // The glossary command palette picks an item on Enter without firing a
+        // DOM click, so give that selection the same tactile click as a tap.
+        if (
+          e.key === "Enter" &&
+          target instanceof Element &&
+          target.closest("[data-slot='command']")
+        ) {
+          playClick("button");
+        }
+        return;
+      }
 
-      if (!inEditable && e.key.toLowerCase() === "m") {
+      if (e.key.toLowerCase() === "m") {
         setSoundEnabled(!isSoundEnabled());
         return;
       }
 
       if (
-        !inEditable &&
         (e.key === "Enter" || e.key === " ") &&
-        target instanceof Element &&
-        target.matches(INTERACTIVE_SELECTOR) &&
-        !target.hasAttribute("data-no-sound")
+        target instanceof Element
       ) {
-        playClick("button");
+        const hit = findInteractiveTarget(target);
+        if (hit) playClick(clickVariantFor(hit));
       }
     };
 
@@ -124,32 +167,54 @@ export function SoundEffects() {
       capture: true,
       passive: true,
     });
-    window.addEventListener("wheel", onWheelOrTouch, { passive: true });
-    window.addEventListener("touchstart", onWheelOrTouch, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("input", onInput, { capture: true, passive: true });
     window.addEventListener("keydown", onKeyDown, { capture: true });
+    window.addEventListener("touchend", onGestureUnlock, { passive: true });
+    window.addEventListener("click", onGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    // Capture phase so nested scrollers marked with data-sound-scroll also tick;
+    // scroll events do not bubble, so a bubble-phase listener would only ever
+    // see the window.
+    window.addEventListener("scroll", onScroll, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("input", onInput, { capture: true, passive: true });
 
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, {
         capture: true,
       });
-      window.removeEventListener("wheel", onWheelOrTouch);
-      window.removeEventListener("touchstart", onWheelOrTouch);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("input", onInput, { capture: true });
       window.removeEventListener("keydown", onKeyDown, { capture: true });
+      window.removeEventListener("touchend", onGestureUnlock);
+      window.removeEventListener("click", onGestureUnlock, { capture: true });
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("input", onInput, { capture: true });
+      windowSchedulerRef.current = null;
     };
   }, []);
 
+  React.useEffect(() => {
+    const now = performance.now();
+    routeChangedAtRef.current = now;
+    windowSchedulerRef.current?.reset(window.scrollY, now);
+    const raf = requestAnimationFrame(() => {
+      windowSchedulerRef.current?.reset(window.scrollY, performance.now());
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [pathname]);
+
   return null;
 }
+
+const serverSoundEnabled = () => true;
 
 export function SoundToggle() {
   const enabled = React.useSyncExternalStore(
     subscribeSoundEnabled,
     isSoundEnabled,
-    () => true
+    serverSoundEnabled
   );
 
   return (
