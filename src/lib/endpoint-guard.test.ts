@@ -76,6 +76,8 @@ describe("assertSafeEndpoint", () => {
     expect(await assertSafeEndpoint("http://[::1]:8000/v1")).toBeNull();
     expect(await assertSafeEndpoint("http://[::ffff:7f00:1]:8765")).toBeNull();
     expect(await assertSafeEndpoint("http://[::ffff:a9fe:a9fe]/latest")).toBeNull();
+    expect(await assertSafeEndpoint("http://[64:ff9b:1::a9fe:a9fe]/latest")).toBeNull();
+    expect(await assertSafeEndpoint("http://100.100.100.200/latest")).toBeNull();
   });
 
   it("blocks cloud metadata even when local hosts are allowed", async () => {
@@ -95,6 +97,25 @@ describe("assertSafeEndpoint", () => {
     expect(classifyAddress("10.0.0.1")).toBe("private");
     expect(classifyAddress("::1")).toBe("private");
     expect(classifyAddress("8.8.8.8")).toBe("public");
+  });
+
+  it("classifies new metadata and local-use NAT64 ranges as blocked", () => {
+    expect(classifyAddress("100.100.100.200")).toBe("metadata");
+    expect(classifyAddress("::ffff:100.100.100.200")).toBe("metadata");
+    expect(classifyAddress("64:ff9b:1::a9fe:a9fe")).toBe("private");
+    expect(classifyAddress("64:ff9b:1::808:808")).toBe("private");
+    expect(isAddressSafe("100.100.100.200")).toBe(false);
+    expect(isAddressSafe("64:ff9b:1::a9fe:a9fe")).toBe(false);
+  });
+
+  it("keeps link-local, metadata, and local-use NAT64 blocked when local hosts are allowed", async () => {
+    process.env.AI_ALLOW_LOCAL_HOSTS = "1";
+    expect(classifyAddress("fe80::1")).toBe("private");
+    expect(await assertSafeEndpoint("http://[fe80::1]/")).toBeNull();
+    expect(await assertSafeEndpoint("http://[fe80::a9fe:a9fe]/")).toBeNull();
+    expect(await assertSafeEndpoint("http://169.254.1.1/")).toBeNull();
+    expect(await assertSafeEndpoint("http://[::ffff:169.254.1.1]/")).toBeNull();
+    expect(await assertSafeEndpoint("http://100.100.100.200/")).toBeNull();
   });
 
   it("allows local servers only when AI_ALLOW_LOCAL_HOSTS is set", async () => {

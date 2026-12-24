@@ -25,9 +25,14 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=()",
   },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  },
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   agentRules: false,
   allowedDevOrigins: ["127.0.0.1"],
   experimental: {
@@ -38,7 +43,11 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: isDev
-          ? securityHeaders.filter((h) => h.key !== "Content-Security-Policy")
+          ? securityHeaders.filter(
+              (h) =>
+                h.key !== "Content-Security-Policy" &&
+                h.key !== "Strict-Transport-Security"
+            )
           : securityHeaders,
       },
     ];

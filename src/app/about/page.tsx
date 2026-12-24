@@ -3,13 +3,15 @@ import Link from "next/link";
 import { ChapterTransition } from "@/components/book/chapter-transition";
 import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
+import { pageMetadata } from "@/lib/metadata";
 import { SITE_AUTHOR, SOURCE_BOOK } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description:
     "About Master Inference, an independent interactive companion to Philip Kiely's Inference Engineering book.",
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

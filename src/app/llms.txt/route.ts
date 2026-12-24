@@ -1,6 +1,8 @@
 import { CURRICULUM, sectionHref } from "@/lib/curriculum";
 import { GLOSSARY } from "@/lib/glossary";
 
+export const dynamic = "force-static";
+
 export function GET() {
   const lines: string[] = [
     "# Master Inference",

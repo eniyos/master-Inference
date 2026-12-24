@@ -9,6 +9,7 @@ import {
   getAdjacentSections,
   getTransitionType,
 } from "@/lib/curriculum";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/metadata";
 
 const CHAPTERS_ONLY = CURRICULUM.filter((c) => c.kind === "chapter");
 
@@ -29,11 +30,13 @@ export async function generateMetadata({
   const { slug, section } = await params;
   const chapter = CHAPTERS_ONLY.find((c) => c.slug === slug);
   const sec = chapter?.sections.find((s) => s.id === section);
-  if (!chapter || !sec) return {};
-  return {
+  if (!chapter || !sec) return NOT_FOUND_METADATA;
+  return pageMetadata({
     title: `${sec.number} ${sec.title} · ${chapter.title}`,
     description: `${chapterKindLabel(chapter)}: ${chapter.tagline}`,
-  };
+    path: `/chapters/${chapter.slug}/${sec.id}`,
+    type: "article",
+  });
 }
 
 function Fleuron() {

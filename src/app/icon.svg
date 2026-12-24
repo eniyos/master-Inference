@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Master Inference">
+  <rect width="64" height="64" rx="14" fill="#0a0b09"/>
+  <g stroke="#ff6900" stroke-width="3.2" stroke-linecap="round">
+    <path d="M10 21h7M10 29h5M10 37h7M10 45h5"/>
+    <path d="M54 21h-7M54 29h-5M54 37h-7M54 45h-5"/>
+    <path d="M21 10v7M29 10v5M37 10v7M45 10v5"/>
+    <path d="M21 54v-7M29 54v-5M37 54v-7M45 54v-5"/>
+  </g>
+  <rect x="17" y="17" width="30" height="30" rx="6" fill="#c2410c"/>
+  <path d="M23 34c3 0 3.2-9 6.2-9s3.3 13 6.5 13 3.1-11 6.3-11" fill="none" stroke="#fff7ed" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { ArrowRightUpIcon } from "@/components/icons";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Further reading",
   description:
     "Primary sources grouped by area: architecture, developer tools, frontier open models, GPU infrastructure, optimization research, and evaluation.",
-};
+  path: "/chapters/reading",
+});
 
 interface ReadingItem {
   title: string;

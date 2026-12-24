@@ -4,12 +4,14 @@ import { ArrowRightUpIcon } from "@/components/icons";
 import { ChapterTransition } from "@/components/book/chapter-transition";
 import { Footer } from "@/components/book/footer";
 import { AuthorHeaderLink, SiteHeader } from "@/components/book/site-header";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Developers",
   description:
     "OpenAPI specification, MCP server endpoint, and llms.txt index for integrating Master Inference into agent workflows.",
-};
+  path: "/developers",
+});
 
 const ENDPOINTS = [
   {

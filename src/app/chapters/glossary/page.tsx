@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { GlossaryView } from "@/components/book/glossary-view";
 import { GLOSSARY } from "@/lib/glossary";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Glossary",
   description:
     "A searchable reference for the vocabulary of inference engineering, from arithmetic intensity to voice activity detection.",
-};
+  path: "/chapters/glossary",
+});
 
 export default function GlossaryPage() {
   return (

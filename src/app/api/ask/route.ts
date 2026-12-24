@@ -15,6 +15,7 @@ import { SITE_URL } from "@/lib/site";
 
 const MAX_QUESTION_CHARS = 2000;
 const UNTRUSTED_CAPACITY = 60;
+const UPSTREAM_TIMEOUT_MS = 30_000;
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -27,6 +28,66 @@ interface AskRequestBody {
   history?: HistoryTurn[];
   stream?: boolean;
   config?: Partial<AskClientConfig>;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateAskRequestBody(
+  raw: unknown
+): { body?: AskRequestBody; error?: string } {
+  if (!isPlainObject(raw)) {
+    return { error: "Request body must be a JSON object." };
+  }
+
+  const { question, pathname, history, stream, config } = raw;
+
+  if (question !== undefined && typeof question !== "string") {
+    return { error: "`question` must be a string." };
+  }
+  if (pathname !== undefined && typeof pathname !== "string") {
+    return { error: "`pathname` must be a string." };
+  }
+  if (stream !== undefined && typeof stream !== "boolean") {
+    return { error: "`stream` must be a boolean." };
+  }
+  if (history !== undefined) {
+    if (!Array.isArray(history)) {
+      return { error: "`history` must be an array of { role, content } turns." };
+    }
+    for (const turn of history) {
+      if (!isPlainObject(turn)) {
+        return { error: "Each history entry must be an object with role and content." };
+      }
+      if (turn.role !== "user" && turn.role !== "assistant") {
+        return { error: "`history.role` must be `user` or `assistant`." };
+      }
+      if (typeof turn.content !== "string") {
+        return { error: "`history.content` must be a string." };
+      }
+    }
+  }
+  if (config !== undefined) {
+    if (!isPlainObject(config)) {
+      return { error: "`config` must be an object." };
+    }
+    for (const key of ["provider", "baseUrl", "model", "apiKey"] as const) {
+      if (config[key] !== undefined && typeof config[key] !== "string") {
+        return { error: `\`config.${key}\` must be a string.` };
+      }
+    }
+  }
+
+  return {
+    body: {
+      question: question as string | undefined,
+      pathname: pathname as string | undefined,
+      stream: stream as boolean | undefined,
+      history: history as HistoryTurn[] | undefined,
+      config: config as Partial<AskClientConfig> | undefined,
+    },
+  };
 }
 
 function resolveEffectiveBackend(
@@ -123,7 +184,7 @@ async function callUpstreamChat(
     headers,
     redirect: "manual",
     body: payload,
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
   });
 }
 
@@ -134,7 +195,23 @@ function sseEncode(event: string, data: unknown): Uint8Array {
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as AskRequestBody;
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    const message = "Request body must be valid JSON.";
+    return NextResponse.json({ error: message, answer: message }, { status: 400 });
+  }
+
+  const parsed = validateAskRequestBody(raw);
+  if (!parsed.body) {
+    return NextResponse.json(
+      { error: parsed.error, answer: parsed.error },
+      { status: 400 }
+    );
+  }
+
+  const body = parsed.body;
   const question = (body.question ?? "").trim();
 
   if (!question) {
@@ -168,11 +245,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: configError, answer: configError }, { status: 400 });
   }
 
-  const clientPickedBackend =
-    body.config !== undefined && body.config.provider !== undefined &&
-    body.config.provider !== "auto";
+  const explicitOverride =
+    body.config?.provider !== undefined && body.config.provider !== "auto";
   let pinnedAddresses: string[] | undefined;
-  if (clientPickedBackend && backend.kind === "openai-compatible") {
+  if (explicitOverride && backend.kind === "openai-compatible") {
     const safeUrl = await resolveSafeEndpoint(backend.baseUrl ?? "");
     if (!safeUrl) {
       return NextResponse.json(
@@ -235,8 +311,34 @@ export async function POST(req: Request) {
               model: backend.model,
             });
           }
+          if (explicitOverride) {
+            const message = `Upstream API (${backend.providerLabel}) returned an empty response. Check the model name and API key, then try again.`;
+            return NextResponse.json(
+              { error: message, answer: message },
+              { status: 502 }
+            );
+          }
+        } else {
+          await upstream.body?.cancel().catch(() => {});
+          console.warn(
+            `ask: ${backend.providerLabel} responded ${upstream.status} ${upstream.statusText}`
+          );
+          if (explicitOverride) {
+            const message = `Upstream API (${backend.providerLabel}) returned ${upstream.status}. Check the model name and API key, then try again.`;
+            return NextResponse.json(
+              { error: message, answer: message },
+              { status: 502 }
+            );
+          }
         }
       } catch {
+        if (explicitOverride) {
+          const message = `Could not reach ${backend.baseUrl} (${backend.providerLabel}). Check that the server is running and CORS/keys are configured.`;
+          return NextResponse.json(
+            { error: message, answer: message },
+            { status: 502 }
+          );
+        }
         // Fall through to RAG when env-configured server is unreachable
       }
     }
@@ -250,17 +352,15 @@ export async function POST(req: Request) {
   }
 
   // Streaming SSE mode (AskAiDrawer UI)
-  const explicitOverride =
-    body.config?.provider !== undefined && body.config.provider !== "auto";
-
   const stream = new ReadableStream({
     async start(controller) {
       let currentProvider = backend.providerLabel;
       let currentModel = backend.model;
+      let readsSent = false;
 
-      const emitFallback = async () => {
-        currentProvider = "Guide RAG";
-        currentModel = "master-inference-index";
+      const emitReads = () => {
+        if (readsSent) return;
+        readsSent = true;
         controller.enqueue(
           sseEncode("reads", {
             reads,
@@ -268,6 +368,12 @@ export async function POST(req: Request) {
             model: currentModel,
           })
         );
+      };
+
+      const emitFallback = async () => {
+        currentProvider = "Guide RAG";
+        currentModel = "master-inference-index";
+        emitReads();
         if (!req.signal.aborted) {
           controller.enqueue(sseEncode("delta", { text: fallbackAnswer }));
         }
@@ -307,13 +413,7 @@ export async function POST(req: Request) {
           return;
         }
 
-        controller.enqueue(
-          sseEncode("reads", {
-            reads,
-            provider: currentProvider,
-            model: currentModel,
-          })
-        );
+        emitReads();
 
         const reader = upstream.body.getReader();
         const decoder = new TextDecoder();
