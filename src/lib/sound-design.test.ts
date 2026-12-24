@@ -146,7 +146,7 @@ describe("click voices", () => {
 });
 
 describe("scroll voices", () => {
-  it("scales brightness and presence with velocity", () => {
+  it("nudges brightness and tightness with velocity but never loudness", () => {
     const slow = buildScrollVoice(0);
     const mid = buildScrollVoice(0.5);
     const fast = buildScrollVoice(1);
@@ -155,27 +155,47 @@ describe("scroll voices", () => {
     const fastNoise = noiseLayers(fast)[0];
     expect(slowNoise.centerHz).toBeLessThan(midNoise.centerHz);
     expect(midNoise.centerHz).toBeLessThan(fastNoise.centerHz);
-    expect(slowNoise.gain).toBeLessThan(midNoise.gain);
-    expect(midNoise.gain).toBeLessThan(fastNoise.gain);
-    expect(slowNoise.q).toBeLessThan(fastNoise.q);
+    expect(slowNoise.q).toBeLessThan(midNoise.q);
+    expect(midNoise.q).toBeLessThan(fastNoise.q);
+    expect(slowNoise.gain).toBe(midNoise.gain);
+    expect(midNoise.gain).toBe(fastNoise.gain);
 
     const slowTone = toneLayers(slow)[0];
+    const midTone = toneLayers(mid)[0];
     const fastTone = toneLayers(fast)[0];
-    expect(slowTone.startHz).toBeLessThan(fastTone.startHz);
-    expect(fastTone.endHz).toBe(150);
-    expect(slowTone.gain).toBeLessThan(fastTone.gain);
+    expect(slowTone.startHz).toBeLessThan(midTone.startHz);
+    expect(midTone.startHz).toBeLessThan(fastTone.startHz);
+    expect(slowTone.gain).toBe(midTone.gain);
+    expect(midTone.gain).toBe(fastTone.gain);
+    expect(fastTone.endHz).toBe(125);
+    expect(fastNoise.centerHz).toBeLessThanOrEqual(1040);
   });
 
-  it("clamps velocity and keeps detents short and audible", () => {
+  it("is a warm, short paper whisper well below every click voice", () => {
     expect(buildScrollVoice(2)).toEqual(buildScrollVoice(1));
     expect(buildScrollVoice(-1)).toEqual(buildScrollVoice(0));
     expect(buildScrollVoice(Number.NaN)).toEqual(buildScrollVoice(0));
 
     for (const speed of [0, 0.5, 1]) {
       const voice = buildScrollVoice(speed);
+      const [noise] = noiseLayers(voice);
+      const [tone] = toneLayers(voice);
       expect(voiceDurationS(voice)).toBeLessThan(0.02);
-      expect(voicePeakBound(voice)).toBeGreaterThanOrEqual(0.3);
-      expect(voicePeakBound(voice)).toBeLessThanOrEqual(0.6);
+      expect(noise.centerHz).toBeLessThanOrEqual(1040);
+      expect(noise.attackS).toBeGreaterThanOrEqual(0.001);
+      expect(tone.endHz).toBeLessThanOrEqual(125);
+      expect(voicePeakBound(voice)).toBeGreaterThanOrEqual(0.1);
+      expect(voicePeakBound(voice)).toBeLessThanOrEqual(0.15);
+    }
+
+    // Roughly a third (or less) of the previous 0.32-0.47 layer bound, and well
+    // under the quietest click so it stays a whisper under the reading flow.
+    const whisper = voicePeakBound(buildScrollVoice(1));
+    expect(whisper).toBeLessThanOrEqual(0.12);
+    for (const variant of ["button", "link", "soft"] as const) {
+      expect(whisper, variant).toBeLessThanOrEqual(
+        voicePeakBound(buildClickVoice(variant)) * 0.35
+      );
     }
   });
 
@@ -284,14 +304,24 @@ describe("scroll tick scheduler", () => {
   });
 
   it("fires about once per step of travel at reading pace", () => {
+    expect(DEFAULT_SCROLL_TICK_OPTIONS.stepPx).toBeGreaterThanOrEqual(220);
+    expect(DEFAULT_SCROLL_TICK_OPTIONS.stepPx).toBeLessThanOrEqual(260);
+    expect(DEFAULT_SCROLL_TICK_OPTIONS.minCooldownMs).toBeGreaterThanOrEqual(
+      110
+    );
+    expect(DEFAULT_SCROLL_TICK_OPTIONS.maxCooldownMs).toBeGreaterThanOrEqual(
+      220
+    );
+    expect(DEFAULT_SCROLL_TICK_OPTIONS.maxCooldownMs).toBeLessThanOrEqual(300);
+
     const scheduler = createScrollTickScheduler();
     scheduler.reset(0, 0);
     const decisions = [];
-    for (let i = 1; i <= 8; i += 1) {
+    for (let i = 1; i <= 13; i += 1) {
       decisions.push(scheduler.push(i * 20, i * 16));
     }
-    expect(decisions.slice(0, 7).every((d) => d === null)).toBe(true);
-    const first = decisions[7];
+    expect(decisions.slice(0, 12).every((d) => d === null)).toBe(true);
+    const first = decisions[12];
     expect(first).not.toBeNull();
     expect(first!.speedNorm).toBeGreaterThan(0.25);
     expect(first!.speedNorm).toBeLessThan(0.6);
@@ -306,15 +336,18 @@ describe("scroll tick scheduler", () => {
   it("never fires faster than the cooldown allows", () => {
     const scheduler = createScrollTickScheduler();
     scheduler.reset(0, 0);
-    const first = scheduler.push(200, 16);
+    const first = scheduler.push(300, 16);
     expect(first).not.toBeNull();
-    const withinCooldown = scheduler.push(500, 21);
+    expect(first!.cooldownMs).toBeGreaterThanOrEqual(
+      DEFAULT_SCROLL_TICK_OPTIONS.minCooldownMs
+    );
+    const withinCooldown = scheduler.push(600, 40);
     expect(withinCooldown).toBeNull();
 
     // Once the cooldown has elapsed, banked travel earns its next tick.
-    const after = scheduler.push(520, 260);
+    const after = scheduler.push(620, 320);
     expect(after).not.toBeNull();
-    const tooSoon = scheduler.push(900, 270);
+    const tooSoon = scheduler.push(900, 330);
     expect(tooSoon).toBeNull();
   });
 
@@ -333,8 +366,8 @@ describe("scroll tick scheduler", () => {
         lastSpeed = decision.speedNorm;
       }
     }
-    expect(ticks).toBeGreaterThanOrEqual(4);
-    expect(ticks).toBeLessThanOrEqual(8);
+    expect(ticks).toBeGreaterThanOrEqual(3);
+    expect(ticks).toBeLessThanOrEqual(4);
     expect(lastSpeed).toBeGreaterThan(0.9);
     expect(lastCooldown).toBeCloseTo(
       DEFAULT_SCROLL_TICK_OPTIONS.maxCooldownMs,
@@ -345,14 +378,36 @@ describe("scroll tick scheduler", () => {
     );
   });
 
+  it("caps the tick rate at about four per second across scroll speeds", () => {
+    const speeds = [0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.6, 2, 2.5, 3, 5, 10];
+    const frames = 250; // 4 seconds at 60fps
+    for (const speed of speeds) {
+      const scheduler = createScrollTickScheduler();
+      scheduler.reset(0, 0);
+      let ticks = 0;
+      let y = 0;
+      for (let frame = 1; frame <= frames; frame += 1) {
+        y += speed * 16;
+        if (scheduler.push(y, frame * 16)) ticks += 1;
+      }
+      const rate = ticks / (frames * 0.016);
+      expect(rate, `speed ${speed} px/ms`).toBeLessThanOrEqual(4.05);
+      if (speed >= 0.7 && speed <= 1.0) {
+        expect(rate, `reading speed ${speed} px/ms`).toBeGreaterThanOrEqual(
+          2.2
+        );
+      }
+    }
+  });
+
   it("turns an anchor jump into a single detent, not a burst", () => {
     const scheduler = createScrollTickScheduler();
     scheduler.reset(0, 0);
     expect(scheduler.push(5000, 16)).not.toBeNull();
     expect(scheduler.push(5040, 32)).toBeNull();
     expect(scheduler.push(5060, 48)).toBeNull();
-    expect(scheduler.push(5180, 64)).toBeNull();
-    expect(scheduler.push(5200, 220)).not.toBeNull();
+    expect(scheduler.push(5200, 64)).toBeNull();
+    expect(scheduler.push(5220, 400)).not.toBeNull();
   });
 
   it("forgets momentum across a pause", () => {
@@ -383,11 +438,12 @@ describe("scroll tick scheduler", () => {
   it("resets cleanly for a new page or scroller", () => {
     const scheduler = createScrollTickScheduler();
     scheduler.reset(0, 0);
-    expect(scheduler.push(200, 16)).not.toBeNull();
+    expect(scheduler.push(300, 16)).not.toBeNull();
     scheduler.reset(500, 1000);
     expect(scheduler.push(500, 1016)).toBeNull();
     expect(scheduler.push(560, 1032)).toBeNull();
-    expect(scheduler.push(700, 1048)).not.toBeNull();
+    expect(scheduler.push(700, 1048)).toBeNull();
+    expect(scheduler.push(800, 1064)).not.toBeNull();
   });
 
   it("accepts custom options", () => {

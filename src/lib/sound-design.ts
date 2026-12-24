@@ -210,30 +210,31 @@ export function buildClickVoice(
   return layers;
 }
 
-// Paper/rotary detent tick: brighter, slightly louder and tighter as scroll
-// velocity climbs, always with the same short decay so flings feel like riffling
-// pages rather than a drum roll.
+// Paper-whisper detent: low, warm band-passed noise with a soft sine body.
+// Level is constant with velocity so fast scrolls never get louder; speed only
+// nudges brightness and tightness slightly. Kept roughly a third of the old
+// peak so it sits under the reading experience instead of leading it.
 export function buildScrollVoice(speedNorm: number, variation = 0): SoundVoice {
   const speed = clamp01(speedNorm);
   const v = clamp(variation, -1, 1);
   return [
     {
       kind: "noise",
-      centerHz: lerp(1150, 1700, speed) * (1 + 0.05 * v),
-      q: lerp(1.6, 2.0, speed),
-      gain: lerp(0.19, 0.28, speed) * (1 + 0.06 * v),
-      attackS: 0.0008,
-      decayS: 0.01,
+      centerHz: lerp(900, 1040, speed) * (1 + 0.05 * v),
+      q: lerp(1.25, 1.5, speed),
+      gain: 0.066 * (1 + 0.06 * v),
+      attackS: 0.0012,
+      decayS: 0.0095,
     },
     {
       kind: "tone",
       wave: "sine",
-      startHz: lerp(290, 380, speed) * (1 + 0.04 * v),
-      endHz: 150,
-      sweepS: 0.009,
-      gain: lerp(0.13, 0.19, speed) * (1 - 0.05 * v),
-      attackS: 0.001,
-      decayS: 0.01,
+      startHz: lerp(250, 285, speed) * (1 + 0.04 * v),
+      endHz: 125,
+      sweepS: 0.01,
+      gain: 0.048 * (1 - 0.05 * v),
+      attackS: 0.0015,
+      decayS: 0.012,
     },
   ];
 }
@@ -355,12 +356,13 @@ export interface ScrollTickOptions {
   maxAccumSteps: number;
 }
 
-// A tick roughly every 152px of travel: calm while reading, and slower to fire
-// (76ms -> 150ms between ticks) as velocity climbs so trackpad flings stay sparse.
+// A soft tick roughly every 260px of travel: about 2-3.5 ticks/s at reading
+// pace, with the cooldown stretching 230ms -> 290ms as velocity climbs so even
+// a hard fling stays under ~4 ticks/s.
 export const DEFAULT_SCROLL_TICK_OPTIONS: ScrollTickOptions = {
-  stepPx: 152,
-  minCooldownMs: 76,
-  maxCooldownMs: 150,
+  stepPx: 260,
+  minCooldownMs: 230,
+  maxCooldownMs: 290,
   maxSpeedPxPerMs: 3,
   speedSmoothing: 0.4,
   dtFloorMs: 8,
