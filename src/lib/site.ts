@@ -1,7 +1,7 @@
 export const SITE_NAME = "Master Inference";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://master-inference.com"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://interference.eniyos.in"
 ).replace(/\/+$/, "");
 
 export const SITE_AUTHOR = {

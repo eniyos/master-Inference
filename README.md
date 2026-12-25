@@ -4,7 +4,7 @@ An interactive guide to **inference engineering** — how generative AI models a
 
 The book ships with driveable simulations (roofline, KV-cache calculator, autoscaling, cold start, latency percentiles, token streaming) instead of static diagrams, plus an Ask AI drawer that answers from the book's own content.
 
-Live site: [master-inference.com](https://master-inference.com)
+Live site: [interference.eniyos.in](https://interference.eniyos.in) (hosted on Vercel)
 
 ## Stack
 
@@ -26,6 +26,7 @@ npm run dev          # http://localhost:3000
 | `npm run build` | Production build |
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint (`eslint.config.mjs`, Next core-web-vitals + TypeScript) |
+| `npm test` | Run the Vitest test suite |
 | `npx tsc --noEmit` | Typecheck only |
 
 ## Ask AI
@@ -51,11 +52,15 @@ Be aware that a visitor's API key saved through the drawer lives in that browser
 
 Server-configured upstream requests time out after 30 seconds. An unreachable or failed server provider falls back to Guide RAG; a provider the client explicitly selected returns HTTP 502 in non-streaming mode and an SSE `error` event when streaming.
 
-Other endpoints: `GET /api/mcp` (MCP tool manifest with JSON-RPC over POST), `GET /openapi.json`, `GET /llms.txt`, `GET /sitemap.xml`, `GET /robots.txt`.
+Malformed or invalid requests return HTTP 400: invalid JSON or field types, an empty or over-2000-character question, an invalid endpoint URL, or a blocked endpoint. Provider-backed requests over the rate limit return HTTP 429 with a `Retry-After` header.
+
+Other endpoints: `GET /api/mcp` returns the MCP tool manifest and `POST /api/mcp` speaks JSON-RPC 2.0 (`initialize`, `ping`, `notifications/initialized`, `tools/list`, `tools/call`; notifications without an `id` return HTTP 202 with an empty body); `GET /openapi.json`, `GET /llms.txt`, `GET /sitemap.xml`, `GET /robots.txt`.
 
 ## Production / deployment
 
-Build and serve with Node 24:
+Canonical production deployment is Vercel (project `master-inference`) at https://interference.eniyos.in: `NEXT_PUBLIC_SITE_URL` is set in the project environment, and pushes to `main` deploy production automatically. Because the variable is read at build time, change it in the hosting environment before the next build.
+
+To build and serve it yourself with Node 24:
 
 ```bash
 npm ci
@@ -65,7 +70,7 @@ npm start
 
 | Variable | Use |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Public origin used for `metadataBase`, canonical/Open Graph URLs, the sitemap, robots.txt, and the OpenRouter referer. Read at build time only, so set it in the build environment before `npm run build` (defaults to `https://master-inference.com`). |
+| `NEXT_PUBLIC_SITE_URL` | Public origin used for `metadataBase`, canonical/Open Graph URLs, the sitemap, robots.txt, and the OpenRouter referer. Read at build time only, so set it in the build environment before `npm run build` (defaults to `https://interference.eniyos.in`). |
 | `AI_TRUSTED_PROXY_HOPS` | Set to `1` behind a single proxy or platform edge (Vercel, Netlify, Fly, Cloudflare, nginx) so per-caller rate limiting reads the client address that many hops in from the right. If unset, forwarding headers are ignored and provider-backed answers share one 60/min bucket for everyone. |
 | Server AI keys (`AI_*`, `OLLAMA_*`, `HF_TOKEN`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_*`) | Optional. Leaving all of them unset keeps Ask AI on the built-in Guide RAG, which costs nothing and is never rate-limited. When any is set, anonymous visitors can spend that server key (up to 900 output tokens per request), so set provider-side spend caps. |
 
@@ -78,19 +83,19 @@ Deployment notes:
 ## Layout
 
 ```
-src/app/            routes: chapters, glossary, reading, about, developers, privacy
+src/app/            routes: home, chapters (incl. glossary and reading), about, developers, privacy
 src/app/api/        ask (RAG + provider proxy), mcp (JSON-RPC)
 src/components/book/        reader chrome, Ask AI drawer, footer
 src/components/simulators/  the interactive figures
 src/data/chapters/  book content
-src/lib/            curriculum, glossary, providers, retrieval
+src/lib/            curriculum, glossary, AI providers, retrieval, rate limiting, site metadata, sound design
 ```
 
 ## Conventions
 
 - Content changes belong in `src/data/chapters`, not in components.
 - Simulators are client components; keep them free of build-time data fetching.
-- `sounds.ts` synthesizes UI audio with the Web Audio API — no audio assets.
+- Click, scroll, and slider sounds are synthesized with the Web Audio API (`src/lib/sounds.ts`, voice specs in `src/lib/sound-design.ts`) — no audio assets. A header toggle or the `M` key toggles sound (on by default), stored in `localStorage` under `mi-sound-enabled`.
 - Reading position, theme, and sound preference persist in `localStorage` only; there are no trackers or accounts.
 
 ## License
